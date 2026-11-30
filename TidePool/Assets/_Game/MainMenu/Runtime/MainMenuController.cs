@@ -19,8 +19,12 @@ namespace TidePool.MainMenu
         [SerializeField] private InputField nickname;
         [SerializeField] private Text status;
         [SerializeField] private Text accountLabel;
+        [SerializeField] private Text heading;
         [SerializeField] private GameObject formPanel;
+        [SerializeField] private GameObject registrationPanel;
         [SerializeField] private GameObject accountPanel;
+        [SerializeField] private Button openRegistration;
+        [SerializeField] private Button returnToLogin;
         [SerializeField] private Button login;
         [SerializeField] private Button register;
         [SerializeField] private Button play;
@@ -32,6 +36,7 @@ namespace TidePool.MainMenu
         private CancellationTokenSource lifetime;
         private Text deleteLabel;
         private bool busy;
+        private bool creatingAccount;
         private bool confirmingDelete;
         private bool loading;
 
@@ -54,6 +59,14 @@ namespace TidePool.MainMenu
             this.logout = logout;
         }
 
+        public void ConfigurePages(Text heading, GameObject registrationPanel, Button openRegistration, Button returnToLogin)
+        {
+            this.heading = heading;
+            this.registrationPanel = registrationPanel;
+            this.openRegistration = openRegistration;
+            this.returnToLogin = returnToLogin;
+        }
+
         private void Awake()
         {
             lifetime = new CancellationTokenSource();
@@ -64,13 +77,15 @@ namespace TidePool.MainMenu
             accountLabel.supportRichText = false;
             login.onClick.AddListener(Login);
             register.onClick.AddListener(Register);
+            openRegistration.onClick.AddListener(() => ShowRegistration(true));
+            returnToLogin.onClick.AddListener(() => ShowRegistration(false));
             play.onClick.AddListener(Play);
             saveNickname.onClick.AddListener(SaveNickname);
             deleteAccount.onClick.AddListener(DeleteAccount);
             logout.onClick.AddListener(Logout);
 
             ShowProfile();
-            status.text = Accounts.Current == null ? "Sign in or create a new account." : "Ready to enter the pool hall.";
+            status.text = Accounts.Current == null ? "" : "Ready to enter the pool hall.";
         }
 
         private void OnDestroy()
@@ -82,7 +97,7 @@ namespace TidePool.MainMenu
 
         private async void Login()
         {
-            if (busy || Accounts.Current != null) return;
+            if (busy || creatingAccount || Accounts.Current != null) return;
             string loginName = username.text;
             string secret = TakePassword();
             await Submit("Signing in…", "Ready to enter the pool hall.",
@@ -91,12 +106,25 @@ namespace TidePool.MainMenu
 
         private async void Register()
         {
-            if (busy || Accounts.Current != null) return;
+            if (busy || !creatingAccount || Accounts.Current != null) return;
             string loginName = username.text;
             string displayName = nickname.text;
             string secret = TakePassword();
-            await Submit("Creating account…", "Account created. Enter your password to sign in.",
-                token => Accounts.RegisterAsync(loginName, secret, displayName, token));
+            if (await Submit("Creating account…", "Account created. Enter your password to sign in.",
+                token => Accounts.RegisterAsync(loginName, secret, displayName, token)) && this)
+            {
+                creatingAccount = false;
+                ShowProfile();
+            }
+        }
+
+        private void ShowRegistration(bool visible)
+        {
+            if (busy || loading || Accounts.Current != null) return;
+            creatingAccount = visible;
+            TakePassword();
+            status.text = "";
+            ShowProfile();
         }
 
         private async void SaveNickname()
@@ -171,7 +199,7 @@ namespace TidePool.MainMenu
 
         public void Exit() => Application.Quit();
 
-        private async Task Submit(string pendingMessage, string successMessage, Func<CancellationToken, Task> request)
+        private async Task<bool> Submit(string pendingMessage, string successMessage, Func<CancellationToken, Task> request)
         {
             busy = true;
             ApplyControlState();
@@ -180,6 +208,7 @@ namespace TidePool.MainMenu
             {
                 await request(lifetime.Token);
                 if (this) status.text = successMessage;
+                return true;
             }
             catch (AccountException error)
             {
@@ -205,6 +234,7 @@ namespace TidePool.MainMenu
                     ShowProfile();
                 }
             }
+            return false;
         }
 
         private string TakePassword()
@@ -218,9 +248,12 @@ namespace TidePool.MainMenu
         {
             AccountProfile profile = Accounts.Current;
             bool signedIn = profile != null;
-            formPanel.SetActive(!signedIn);
+            formPanel.SetActive(!signedIn && !creatingAccount);
+            registrationPanel.SetActive(!signedIn && creatingAccount);
             accountPanel.SetActive(signedIn);
-            accountLabel.text = signedIn ? "Signed in as " + profile.Username : "Player account";
+            nickname.gameObject.SetActive(signedIn || creatingAccount);
+            heading.text = signedIn ? "Account" : creatingAccount ? "Create account" : "Log in";
+            accountLabel.text = signedIn ? "Signed in as " + profile.Username : "";
             if (signedIn)
             {
                 username.text = profile.Username;
@@ -236,8 +269,10 @@ namespace TidePool.MainMenu
             username.interactable = available && !signedIn;
             password.interactable = available;
             nickname.interactable = available;
-            login.interactable = available && !signedIn;
-            register.interactable = available && !signedIn;
+            login.interactable = available && !signedIn && !creatingAccount;
+            register.interactable = available && !signedIn && creatingAccount;
+            openRegistration.interactable = available && !signedIn;
+            returnToLogin.interactable = available && !signedIn;
             play.interactable = available && signedIn;
             saveNickname.interactable = available && signedIn;
             deleteAccount.interactable = available && signedIn;

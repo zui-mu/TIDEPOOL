@@ -98,6 +98,13 @@ public static class MainMenuLoginCheck
 
         Check(!play.IsInteractable(), "Play must be locked while signed out.");
         Check(password.contentType == InputField.ContentType.Password, "Password field must mask input.");
+        Check(!nickname.gameObject.activeInHierarchy, "Login must start with only username and password visible.");
+        var openRegistration = Control<Button>("OpenRegistration");
+        var returnToLogin = Control<Button>("ReturnToLogin");
+        openRegistration.onClick.Invoke();
+        Check(nickname.gameObject.activeInHierarchy && register.gameObject.activeInHierarchy, "Registration must expose the nickname.");
+        returnToLogin.onClick.Invoke();
+        Check(!nickname.gameObject.activeInHierarchy && login.gameObject.activeInHierarchy, "Returning restores the login form.");
 
         var eventSystem = EventSystem.current;
         Check(eventSystem && eventSystem.currentInputModule, "MainMenu must have an active UI input module.");
@@ -111,21 +118,24 @@ public static class MainMenuLoginCheck
         Check(username.text == "q", "A keyboard character must reach the focused username field.");
         eventSystem.SetSelectedGameObject(null);
 
+        openRegistration.onClick.Invoke();
         username.text = testName;
         nickname.text = "Temporary QA";
         password.text = testPassword;
         register.onClick.Invoke();
-        while (!register.IsInteractable()) yield return null;
+        while (register.gameObject.activeInHierarchy && !register.IsInteractable()) yield return null;
         Check(!play.IsInteractable(), "Register must not bypass login.");
         Check(password.text.Length == 0, "Register must clear the entered password.");
         Check(status.text.StartsWith("Account created.", StringComparison.Ordinal),
             "Initial registration did not create the account. Menu status: " + status.text);
 
+        openRegistration.onClick.Invoke();
         password.text = testPassword;
         register.onClick.Invoke();
-        while (!register.IsInteractable()) yield return null;
+        while (register.gameObject.activeInHierarchy && !register.IsInteractable()) yield return null;
         Check(status.text == "That username is already registered." && !play.IsInteractable(),
             "Duplicate registration must be rejected. Menu status: " + status.text);
+        returnToLogin.onClick.Invoke();
 
         password.text = "IncorrectP4ssword!";
         login.onClick.Invoke();
@@ -162,10 +172,11 @@ public static class MainMenuLoginCheck
         while (!login.IsInteractable()) yield return null;
         Check(!play.IsInteractable(), "A deleted account must not be able to sign in.");
 
+        openRegistration.onClick.Invoke();
         nickname.text = "Temporary QA";
         password.text = testPassword;
         register.onClick.Invoke();
-        while (!register.IsInteractable()) yield return null;
+        while (register.gameObject.activeInHierarchy && !register.IsInteractable()) yield return null;
         password.text = testPassword;
         login.onClick.Invoke();
         while (login.gameObject.activeInHierarchy && !login.IsInteractable()) yield return null;

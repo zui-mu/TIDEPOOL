@@ -17,10 +17,10 @@ public static class MainMenuAuthoring
     private const string PoolPath = "Assets/_Game/Scenes/PoolHall_ArmLab_01.unity";
     private const string SpiralPath = "Assets/_Game/Scenes/Bathhouse_Spiral_03.unity";
     private const string BackdropPath = "Assets/_Game/MainMenu/Art/PoolMenuBackdrop.png";
+    private const string WordmarkPath = "Assets/_Game/MainMenu/Art/WetWordmark.png";
     private const string InputPath = "Assets/InputSystem_Actions.inputactions";
 
     private static readonly Color Ink = new Color32(6, 13, 19, 255);
-    private static readonly Color Steel = new Color32(105, 132, 145, 255);
     private static readonly Color Frost = new Color32(218, 231, 237, 255);
     private static readonly Color Mist = new Color32(159, 186, 195, 255);
     private static readonly Color Accent = new Color32(141, 210, 217, 255);
@@ -71,8 +71,18 @@ public static class MainMenuAuthoring
         camera.tag = "MainCamera";
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = Ink;
-        camera.cullingMask = 0;
-        camera.transform.position = new Vector3(0, 0, -10);
+        camera.orthographic = true;
+        camera.orthographicSize = 4.5f;
+        camera.transform.position = new Vector3(0, 0, -15);
+        camera.gameObject.AddComponent<MainMenuFraming>();
+
+        var background = new GameObject("Pool Backdrop Canvas", typeof(RectTransform), typeof(Canvas)).GetComponent<Canvas>();
+        background.renderMode = RenderMode.ScreenSpaceCamera;
+        background.worldCamera = camera;
+        background.planeDistance = 27f;
+        background.sortingOrder = -10;
+        BuildBackdrop((RectTransform)background.transform);
+        MainMenuStageArt.Build();
 
         var canvasObject = new GameObject("Main Menu Canvas", typeof(RectTransform), typeof(Canvas),
             typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -83,45 +93,47 @@ public static class MainMenuAuthoring
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         var canvas = canvasObject.GetComponent<RectTransform>();
 
-        BuildBackdrop(canvas);
         var frame = NewRect(canvas, "Menu Layout");
         frame.anchorMin = frame.anchorMax = new Vector2(.5f, .5f);
         frame.sizeDelta = scaler.referenceResolution;
 
-        AddImage(frame, "Title Rule", 93, 640, 58, 2, Accent);
-        AddText(frame, font, "Game Title", "TIDEPOOL", 86, 657, 830, 140, 110, Frost, weight: FontStyle.Bold);
+        var wordmark = AddRect(frame, "TIDEPOOL wordmark", 70, 230, 686, 229).gameObject.AddComponent<RawImage>();
+        wordmark.texture = AssetDatabase.LoadAssetAtPath<Texture2D>(WordmarkPath);
+        wordmark.raycastTarget = false;
+        if (!wordmark.texture)
+            throw new InvalidOperationException("The wet TIDEPOOL wordmark is missing.");
 
-        AddImage(frame, "Console Shadow", 995, 140, 522, 638, new Color32(0, 0, 0, 106));
-        var steel = AddImage(frame, "Steel Console", 987, 130, 522, 638, Steel);
-        var panel = AddImage(steel, "Console Interior", 2, 2, 518, 634, new Color32(12, 23, 30, 249));
-        AddImage(panel, "Console Top Edge", 0, 0, 518, 2, new Color32(176, 207, 215, 255));
-        AddImage(panel, "Console Header Rule", 28, 91, 462, 1, new Color32(76, 105, 118, 255));
-        AddText(panel, font, "Console Heading", "Account", 28, 22, 461, 51, 40, Frost, weight: FontStyle.Bold);
-        var accountLabel = AddText(panel, font, "Account Label", "Sign in to play.", 28, 98, 461, 28, 18, Mist);
+        var panel = AddRect(frame, "Account controls", 1066, 355, 328, 378);
+        var heading = AddText(panel, font, "Console Heading", "Log in", 0, 0, 328, 50, 40, Frost);
+        var accountLabel = AddText(panel, font, "Account Label", "", 0, 48, 328, 24, 16, Mist);
+        var username = AddInput(panel, font, "Username", "Username", 76, 32);
+        var password = AddInput(panel, font, "Password", "Password", 134, 128, isPassword: true);
+        var nickname = AddInput(panel, font, "Nickname", "Display name", 192, 48);
 
-        var username = AddInput(panel, font, "Username", "Username", 137, 32);
-        var password = AddInput(panel, font, "Password", "Password", 217, 128, isPassword: true);
-        var nickname = AddInput(panel, font, "Nickname", "Display name", 297, 48);
+        var formPanel = AddRect(panel, "Sign-In Actions", 0, 206, 328, 102);
+        var login = AddButton(formPanel, font, "Login", "Log in", 0, 0, 328, 52, prominent: true);
+        var openRegistration = AddLink(formPanel, font, "OpenRegistration", "Create account", 72, 62, 184, 34);
 
-        var formPanel = AddRect(panel, "Sign-In Actions", 28, 385, 462, 47);
-        var login = AddButton(formPanel, font, "Login", "Log in", 0, 0, 221, 47, prominent: true);
-        var register = AddButton(formPanel, font, "Register", "Create account", 233, 0, 229, 47);
+        var registrationPanel = AddRect(panel, "Registration Actions", 0, 245, 328, 93);
+        var register = AddButton(registrationPanel, font, "Register", "Create account", 0, 0, 328, 46, prominent: true);
+        var returnToLogin = AddLink(registrationPanel, font, "ReturnToLogin", "Back to log in", 72, 50, 184, 32);
 
-        var accountPanel = AddRect(panel, "Signed-In Actions", 28, 385, 462, 47);
-        var saveNickname = AddButton(accountPanel, font, "SaveNickname", "Save name", 0, 0, 146, 47);
-        var deleteAccount = AddButton(accountPanel, font, "DeleteAccount", "Delete account", 158, 0, 146, 47);
-        var logout = AddButton(accountPanel, font, "Logout", "Sign out", 316, 0, 146, 47);
+        var accountPanel = AddRect(panel, "Signed-In Actions", 0, 244, 328, 93);
+        var saveNickname = AddButton(accountPanel, font, "SaveNickname", "Save name", 0, 0, 103, 34);
+        var deleteAccount = AddButton(accountPanel, font, "DeleteAccount", "Delete account", 109, 0, 111, 34);
+        var logout = AddButton(accountPanel, font, "Logout", "Sign out", 226, 0, 102, 34);
+        var play = AddButton(accountPanel, font, "Play", "Play", 0, 45, 328, 48, prominent: true);
+        nickname.gameObject.SetActive(false);
+        registrationPanel.gameObject.SetActive(false);
         accountPanel.gameObject.SetActive(false);
-
-        var status = AddText(panel, font, "Status", "", 28, 451, 462, 67, 17, Accent);
-        AddImage(panel, "Footer Divider", 28, 526, 462, 1, new Color32(76, 105, 118, 255));
-        var play = AddButton(panel, font, "Play", "Play", 28, 547, 318, 60, prominent: true);
         play.interactable = false;
-        var exit = AddButton(panel, font, "Exit", "Exit", 360, 547, 130, 60);
+        var status = AddText(panel, font, "Status", "", 0, 343, 328, 35, 15, Accent);
+        var exit = AddLink(frame, font, "Exit", "Exit game", 1370, 828, 157, 42);
 
         var controller = canvasObject.AddComponent<MainMenuController>();
         controller.Configure(username, password, nickname, status, accountLabel, formPanel.gameObject, accountPanel.gameObject,
             login, register, play, saveNickname, deleteAccount, logout);
+        controller.ConfigurePages(heading, registrationPanel.gameObject, openRegistration, returnToLogin);
         UnityEventTools.AddPersistentListener(exit.onClick, controller.Exit);
 
         var events = new GameObject("EventSystem");
@@ -173,7 +185,7 @@ public static class MainMenuAuthoring
             AddBackdropBand(canvas, "Room Shadow", .84f, 1f, new Color32(12, 30, 42, 255));
         }
         var shade = Stretch(canvas, "Backdrop Shade").gameObject.AddComponent<Image>();
-        shade.color = new Color32(4, 12, 19, 100);
+        shade.color = new Color32(4, 12, 19, 24);
         shade.raycastTarget = false;
     }
 
@@ -190,15 +202,14 @@ public static class MainMenuAuthoring
     private static InputField AddInput(RectTransform panel, Font font, string name, string label, float y,
         int limit, bool isPassword = false)
     {
-        AddText(panel, font, name + " Label", label, 28, y, 460, 22, 17, Mist);
-        var border = AddImage(panel, name, 28, y + 24, 462, 47, new Color32(75, 100, 111, 255));
+        var border = AddImage(panel, name, 0, y, 328, 43, new Color32(129, 168, 180, 190));
         border.GetComponent<Image>().raycastTarget = true;
-        var surface = AddImage(border, "Field Surface", 1, 1, 460, 45, new Color32(15, 31, 41, 255));
-        var viewport = AddRect(surface, "Text Viewport", 12, 0, 436, 45);
+        var surface = AddImage(border, "Field Surface", 1, 1, 326, 41, new Color32(10, 31, 40, 237));
+        var viewport = AddRect(surface, "Text Viewport", 13, 0, 299, 41);
         viewport.gameObject.AddComponent<RectMask2D>();
-        var placeholder = AddText(viewport, font, "Placeholder", isPassword ? "Enter password" : label,
-            0, 0, 436, 45, 19, new Color32(126, 151, 161, 255));
-        var value = AddText(viewport, font, "Text", "", 0, 0, 436, 45, 20, Frost);
+        var placeholder = AddText(viewport, font, "Placeholder", label,
+            0, 0, 299, 41, 19, new Color32(166, 187, 195, 255));
+        var value = AddText(viewport, font, "Text", "", 0, 0, 299, 41, 20, Frost);
         value.horizontalOverflow = HorizontalWrapMode.Overflow;
 
         var field = border.gameObject.AddComponent<InputField>();
@@ -228,13 +239,14 @@ public static class MainMenuAuthoring
         float width, float height, bool prominent = false)
     {
         var rect = AddImage(parent, name, x, y, width, height,
-            prominent ? new Color32(135, 169, 181, 255) : new Color32(60, 81, 94, 255));
+            prominent ? Color.white : new Color32(49, 72, 84, 255));
         var image = rect.GetComponent<Image>();
+        if (prominent) image.sprite = MainMenuStageArt.BrushedButton();
         image.raycastTarget = true;
-        AddImage(rect, "Steel Highlight", 1, 1, width - 2, 1, new Color32(233, 253, 255, 125));
+        AddImage(rect, "Steel Highlight", 1, 1, width - 2, 1, new Color32(234, 251, 255, 182));
         AddImage(rect, "Lower Edge", 1, height - 2, width - 2, 1, new Color32(7, 18, 27, 145));
-        AddText(rect, font, "Label", label, 4, 0, width - 8, height, 19, prominent ? Ink : Frost,
-            TextAnchor.MiddleCenter, prominent ? FontStyle.Bold : FontStyle.Normal);
+        AddText(rect, font, "Label", label, 4, 0, width - 8, height, prominent ? 22 : 14, Frost,
+            TextAnchor.MiddleCenter);
 
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
@@ -248,6 +260,16 @@ public static class MainMenuAuthoring
             colorMultiplier = 1f,
             fadeDuration = .10f
         };
+        return button;
+    }
+
+    private static Button AddLink(RectTransform parent, Font font, string name, string label, float x, float y, float width, float height)
+    {
+        var text = AddText(parent, font, name, label, x, y, width, height, 17, Frost, TextAnchor.MiddleCenter);
+        text.raycastTarget = true;
+        var button = text.gameObject.AddComponent<Button>();
+        button.targetGraphic = text;
+        AddImage(text.rectTransform, "Underline", width * .2f, height - 5f, width * .6f, 1f, new Color32(162, 206, 215, 168));
         return button;
     }
 

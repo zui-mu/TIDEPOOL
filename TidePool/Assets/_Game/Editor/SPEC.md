@@ -12,7 +12,7 @@ tags: [editor, verification]
 
 ## 职责
 
-本目录维护澡堂场景装配、通用预览、正式关卡回归和开发输出定位。角色和巨手的专属 Editor 工具由各自模块维护；所有工具均不是运行时依赖。
+本目录维护通用预览、正式关卡回归和开发输出定位。井底澡堂的场景装配工具归 `Bathhouse/Spiral/Editor`。角色和巨手的专属 Editor 工具由各自模块维护；所有工具均不是运行时依赖。
 
 TidePoolDevelopmentPaths 将通用输出定位到 `Application.dataPath/../Development`。历史快照的绝对盘符不是当前工具路径，不应为修复历史记录而批量重写归档。
 

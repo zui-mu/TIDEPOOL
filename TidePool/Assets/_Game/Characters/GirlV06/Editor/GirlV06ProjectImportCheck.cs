@@ -55,8 +55,13 @@ public static class GirlV06ProjectImportCheck
             report.productionEditorDependencies=AssetDatabase.GetDependencies(Root+"/GirlV06_Character.prefab",true).Where(p=>p.StartsWith(Root+"/Editor/",StringComparison.Ordinal)).ToArray();
             if(!report.avatarValid||!report.avatarHuman||!report.shoulderComponent||report.meshCount!=4||report.productionEditorDependencies.Length!=0)
                 throw new InvalidOperationException("Character asset checks failed");
-            if(!AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/_Game/Scenes/GirlV06_MixamoValidation.unity"))
-                throw new InvalidOperationException("Animation validation scene missing");
+            const string prefabPath = Root + "/GirlV06_Character.prefab";
+            foreach (string scenePath in new[] { GirlPlayerIntegration.ScenePath, SpiralBathhouseAuthoring.ScenePath })
+            {
+                if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath) ||
+                    !AssetDatabase.GetDependencies(scenePath, true).Contains(prefabPath))
+                    throw new InvalidOperationException("The production scene is missing the validated character: " + scenePath);
+            }
         }
         catch(Exception e){report.errors.Add(e.ToString());}
         var after=SceneManager.GetActiveScene();report.activeSceneAfter=after.path;

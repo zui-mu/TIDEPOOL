@@ -27,9 +27,9 @@ namespace TidePool.MainMenu
             }
             currentLevel = Mathf.Lerp(currentLevel, level, 1f - Mathf.Exp(-4f * Time.unscaledDeltaTime));
             float t = Time.unscaledTime * 1.6f;
-            position.y = currentLevel + .78f + .06f * Mathf.Sin(t);
+            position.y = currentLevel + 2.88f + .055f * Mathf.Sin(t);
             transform.position = position;
-            float roll = 2.2f * Mathf.Sin(t * .83f);
+            float roll = 1.15f * Mathf.Sin(t * .83f);
             transform.localRotation = Quaternion.Euler(-5f, FacingYaw, roll);
 
             // Project the water anchor to the menu canvas so refraction cannot obscure the lettering.

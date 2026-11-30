@@ -127,7 +127,7 @@ namespace TidePool.MainMenu
         private float OpeningFov()
         {
             const float wideAspect = 16f / 9f;
-            const float verticalFov = 62f;
+            const float verticalFov = 52f;
             float aspectScale = Mathf.Max(1f, wideAspect / pool.View.aspect);
             return 2f * Mathf.Atan(Mathf.Tan(verticalFov * .5f * Mathf.Deg2Rad) * aspectScale) * Mathf.Rad2Deg;
         }
@@ -142,9 +142,8 @@ namespace TidePool.MainMenu
 
         private Pose FrameOpening(Vector3 wrist)
         {
-            var position = new Vector3(wrist.x - 3.3f, Mathf.Max(openingHeight + 2.8f, wrist.y - 2.4f), wrist.z - 8.5f);
-            var look = wrist + new Vector3(-5.55f, -2.5f, 3.55f);
-            return new Pose(position, Quaternion.LookRotation(look - position, Vector3.up));
+            var position = new Vector3(wrist.x - 2.6f, openingHeight + 1.75f, wrist.z - 5.25f);
+            return new Pose(position, Quaternion.Euler(-10f, -7f, 0f));
         }
 
         private void PrepareConsole()
@@ -152,7 +151,7 @@ namespace TidePool.MainMenu
             steelFrame = new GameObject("Opening steel console").transform;
             SceneManager.MoveGameObjectToScene(steelFrame.gameObject, menu);
             Vector3 center = pool.FramedWrist.position + new Vector3(.12f, -2.7f, 3.72f);
-            steelFrame.SetPositionAndRotation(center, Quaternion.LookRotation(center - openingCamera.position, Vector3.up));
+            steelFrame.SetPositionAndRotation(center, Quaternion.Euler(0f, 12f, 0f));
             steelFrame.localScale = Vector3.one * 1.01f;
             var outer = fallbackRig.transform.Find("Brushed steel frame");
             var inset = fallbackRig.transform.Find("Deep teal inset");
@@ -161,19 +160,19 @@ namespace TidePool.MainMenu
             fallbackRig.SetActive(false);
             frameMaterials = new[]
             {
-                LightSteel(outer, new Color(.065f, .082f, .095f)),
-                LightSteel(inset, new Color(.019f, .045f, .054f))
+                LightSteel(outer, new Color(.092f, .112f, .124f)),
+                LightSteel(inset, new Color(.024f, .052f, .061f))
             };
 
             var key = consoleLight = new GameObject("Opening console light", typeof(Light)).GetComponent<Light>();
             key.transform.SetParent(steelFrame, false);
-            key.transform.localPosition = new Vector3(-1.6f, 2.9f, -2.3f);
+            key.transform.localPosition = new Vector3(-1.8f, 3.4f, -3.2f);
             key.transform.localRotation = Quaternion.LookRotation(-key.transform.localPosition);
             key.type = LightType.Spot;
             key.range = 8f;
-            key.spotAngle = 75f;
+            key.spotAngle = 82f;
             key.color = new Color(.7f, .86f, 1f);
-            key.intensity = 8f;
+            key.intensity = 11f;
 
             var surface = CreateWorldCanvas("Steel console controls", steelFrame, new Vector2(428, 458), .01f);
             surface.transform.localPosition = new Vector3(0f, 0f, -.115f);
@@ -201,7 +200,7 @@ namespace TidePool.MainMenu
         {
             var floatRoot = wordmarkAnchor = new GameObject("Waterline wordmark").transform;
             SceneManager.MoveGameObjectToScene(floatRoot.gameObject, menu);
-            floatRoot.position = openingCamera.position + openingCamera.rotation * new Vector3(-2.9f, 0f, 7.5f);
+            floatRoot.position = openingCamera.position + openingCamera.rotation * new Vector3(-2.32f, 0f, 6.6f);
             var floating = floatRoot.gameObject.AddComponent<FloatingMenuTitle>();
             floating.Water = pool.Water;
             floating.View = pool.View;
@@ -210,6 +209,7 @@ namespace TidePool.MainMenu
             var seepage = pool.Water.seepage;
             if (seepage) floating.Volume = seepage.water;
             wordmark.rectTransform.anchorMin = wordmark.rectTransform.anchorMax = wordmark.rectTransform.pivot = new Vector2(.5f, .5f);
+            wordmark.rectTransform.sizeDelta = new Vector2(928f, 310f);
             titleGroup = wordmark.gameObject.AddComponent<CanvasGroup>();
         }
 
@@ -258,7 +258,7 @@ namespace TidePool.MainMenu
                 if (!emitted && elapsed > .42f)
                 {
                     EmitDrops(steelFrame, new Vector2(2.05f, 2.17f), 96);
-                    EmitDrops(wordmarkAnchor, new Vector2(2.41f, .7f), 74);
+                    EmitDrops(wordmarkAnchor, new Vector2(3.3f, .93f), 74);
                     emitted = true;
                 }
                 pool.MoveHand(Ease(elapsed, .16f, 1.28f), Ease(elapsed, 1.1f, 3.25f));

@@ -139,8 +139,35 @@ public static class MainMenuLoginCheck
         Check(eventSystem && eventSystem.currentInputModule, "The menu needs an active UI input module.");
         var field = (RectTransform)username.transform;
         var title = GameObject.Find("Waterline wordmark").transform;
+        var wordmark = Control<RawImage>("TIDEPOOL wordmark").rectTransform;
+        var console = (RectTransform)GameObject.Find("Steel console controls").transform;
+        camera.aspect = 16f / 9f;
+        yield return null;
+        Vector2 lowerLeft = camera.WorldToViewportPoint(console.TransformPoint(console.rect.min));
+        Vector2 upperRight = camera.WorldToViewportPoint(console.TransformPoint(console.rect.max));
+        Vector2 coverage = upperRight - lowerLeft;
+        Check(coverage.x >= .28f && coverage.x <= .36f && coverage.y >= .46f && coverage.y <= .59f &&
+            upperRight.x <= .96f && lowerLeft.x >= .56f,
+            "The foreground console should occupy approximately one third of the width and half the height. Actual: " + coverage);
+        var layout = (RectTransform)wordmark.parent;
+        Vector3 titleProjection = camera.WorldToViewportPoint(title.position);
+        Check(wordmark.rect.width / layout.rect.width >= .53f &&
+            titleProjection.x > .27f && titleProjection.x < .32f && titleProjection.y > .42f && titleProjection.y < .59f,
+            "The large wordmark needs to sit on the middle-left of the frame.");
+        var steel = console.parent;
+        var thumb = GameObject.Find("Finger_Thumb_Anchor").GetComponent<FingerLineView>();
+        var little = GameObject.Find("Finger_Little_Anchor").GetComponent<FingerLineView>();
+        Vector3 thumbTip = steel.InverseTransformPoint(thumb.tip.position);
+        Vector3 littleTip = steel.InverseTransformPoint(little.tip.position);
+        Check(Mathf.Abs(thumbTip.x - 2.14f) < .25f && Mathf.Abs(littleTip.x + 2.14f) < .25f &&
+            Mathf.Abs(thumbTip.z) < .27f && Mathf.Abs(littleTip.z) < .27f,
+            $"The outer digits must rest at opposite rims. Thumb: {thumbTip}, little finger: {littleTip}");
         camera.aspect = 4f / 3f;
         yield return null;
+        Vector3 narrowLeft = camera.WorldToViewportPoint(console.TransformPoint(console.rect.min));
+        Vector3 narrowRight = camera.WorldToViewportPoint(console.TransformPoint(console.rect.max));
+        Check(narrowLeft.x > .04f && narrowLeft.y > .04f && narrowRight.x < .96f && narrowRight.y < .96f,
+            "The full console must remain visible in a 4:3 window.");
         foreach (Vector3 position in new[] { field.TransformPoint(field.rect.center), title.position })
         {
             var center = camera.WorldToViewportPoint(position);

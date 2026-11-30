@@ -48,11 +48,19 @@ namespace TidePool.GiantHand
                 neutral[i, 1] = finger.joint2.localRotation;
                 neutral[i, 2] = finger.joint3.localRotation;
                 var spreadAxis = finger.joint1.parent.InverseTransformDirection(finger.wrist.up);
-                float amount = .96f;
-                closed[i, 0] = neutral[i, 0] * Quaternion.AngleAxis(amount * finger.joint1ClosedAngle, Vector3.forward);
-                if (i == 0) closed[i, 0] = Quaternion.AngleAxis(-12f, spreadAxis) * closed[i, 0];
-                closed[i, 1] = neutral[i, 1] * Quaternion.AngleAxis(amount * finger.joint2ClosedAngle, Vector3.forward);
-                closed[i, 2] = neutral[i, 2] * Quaternion.AngleAxis(amount * finger.joint3ClosedAngle, Vector3.forward);
+                // The two outer digits curl around the steel rim; the long central digits brace it from behind.
+                (float spread, float first, float second, float third) = finger.name switch
+                {
+                    "Finger_Thumb_Anchor" => (2f, -23f, -80f, -58f),
+                    "Finger_Little_Anchor" => (-2f, -24f, -71f, -51f),
+                    "Finger_Index_Anchor" => (2f, -25f, -105f, -77f),
+                    "Finger_Ring_Anchor" => (17f, -12f, -105f, -85f),
+                    _ => (0f, finger.joint1ClosedAngle, finger.joint2ClosedAngle, finger.joint3ClosedAngle)
+                };
+                closed[i, 0] = Quaternion.AngleAxis(spread, spreadAxis) * neutral[i, 0] *
+                    Quaternion.AngleAxis(first, Vector3.forward);
+                closed[i, 1] = neutral[i, 1] * Quaternion.AngleAxis(second, Vector3.forward);
+                closed[i, 2] = neutral[i, 2] * Quaternion.AngleAxis(third, Vector3.forward);
             }
             Update(0f, 0f);
         }

@@ -24,6 +24,8 @@
         - [tidepool-water-cycle — 水位与信件](../TidePool/Assets/_Game/WaterCycle/SPEC.md)
         - [tidepool-spiral-bathhouse — 井底澡堂](../TidePool/Assets/_Game/Bathhouse/Spiral/SPEC.md)
         - [tidepool-hall-presentation — 池厅灯光与渲染](../TidePool/Assets/_Game/MonumentHall/SPEC.md)
+        - [tidepool-main-menu — 主菜单与登录界面](../TidePool/Assets/_Game/MainMenu/SPEC.md)
+        - [tidepool-accounts — 本机课程账号与 MySQL](../TidePool/Assets/_Game/Accounts/SPEC.md)
         - [tidepool-wall-eye — 墙眼表现](../TidePool/Assets/_Game/WallEye/SPEC.md)
         - [tidepool-editor — 通用编辑器工具](../TidePool/Assets/_Game/Editor/SPEC.md)
       - [tidepool-water-package — WebGpuWater 嵌入包](../TidePool/Packages/com.abstractocclusion.webgpuwater/SPEC.md)

@@ -11,10 +11,11 @@ tags: [game, composition]
 
 ## 职责
 
-场景把研究用巨手、玩家、水流程和环境表现装配到两关。启动场景是 `Scenes/PoolHall_ArmLab_01.unity`，第二关是 `Scenes/Bathhouse_Spiral_03.unity`。
+正式构建从主菜单启动。登录后选择 Play 进入深色巨手泳池，再按照门洞现有条件进入井底澡堂。场景路径依次为 `Scenes/MainMenu.unity`、`Scenes/PoolHall_ArmLab_01.unity`、`Scenes/Bathhouse_Spiral_03.unity`。
 
 ## 模块之间的边
 
+- [主菜单](MainMenu/SPEC.md)通过[账号模块](Accounts/SPEC.md)处理登录和本机 MySQL 操作，通过场景路径进入泳池。两关内部仍按原有规则运行。
 - [tidepool-girl](Characters/GirlV06/SPEC.md) 从 [tidepool-player](Scripts/SPEC.md) 消费实际速度、跳跃确认和重置事件；头发再适配本地 Jiggle。
 - [tidepool-gianthand](../../../docs/superpowers/specs/2026-11-02-gianthand-layered-ik-design.md) 采样真实玩家胶囊，通过玩家模块的拥有者接口锁定／搬运；不得把角色临时挂到手掌下代替碰撞处理。此为当前适配契约，不决定长期位移驱动选型。
 - [tidepool-water-cycle](WaterCycle/SPEC.md) 控制水位与信件，通过玩家重置接口清理运动；波浪、波纹和水面查询交给水包。
@@ -34,8 +35,8 @@ tags: [game, composition]
 
 **当前没有巨手完成后触发排水的场景连接。** `PoolWaterCycle` 有 UnityEvent 扩展点不代表已绑定；早期机关学习清单不是联动已实现的证据。新增联动需先确认并更新所属规范。
 
-`Scenes` 只保留正式的泳池和井底澡堂。旧池厅、长方形澡堂、圆弧实验和角色导入验证的场景文件可从 Git 历史查阅。数学断言与角色资产导入仍分别由巨手和角色模块验证。恢复场景仍需能加载已有烘焙光照，包括光照贴图和反射探针。
+`Scenes` 保留正式主菜单、泳池和井底澡堂。旧池厅、长方形澡堂、圆弧实验和角色导入验证的场景文件可从 Git 历史查阅。数学断言与角色资产导入仍分别由巨手和角色模块验证。恢复场景仍需能加载已有烘焙光照，包括光照贴图和反射探针。
 
 ## 非运行模块
 
-`Assets/Database/schema.sql` 当前为空，未发现数据库／存档调用，不建立虚构的数据层规范。样例、Recovery 和 TutorialInfo 也不自动成为第一方业务边界。职责外资产的使用与保留遵守 [tidepool-sources](../../../sources/SPEC.md)。
+样例、Recovery 和 TutorialInfo 独立于第一方运行场景。职责外资产的使用与保留遵守 [tidepool-sources](../../../sources/SPEC.md)。

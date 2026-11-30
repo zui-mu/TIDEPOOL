@@ -26,7 +26,7 @@ git lfs pull
 
 1. Unity Hub 添加仓库内的 **`TidePool/`**，不是仓库根目录。
 2. 等待 Unity 恢复包并重新生成 Library；不要把旧电脑的 Library 当作迁移必需品。
-3. 打开首关 `Assets/_Game/Scenes/PoolHall_ArmLab_01.unity`。要直接试玩第二关井底澡堂，可打开同目录的 `Bathhouse_Spiral_03.unity`。
+3. 从 `Assets/_Game/Scenes/MainMenu.unity` 启动完整流程。登录前按[账号模块说明](TidePool/Assets/_Game/Accounts/SPEC.md#环境与验收)配置本机 MySQL。单独调试关卡可打开同目录的 `PoolHall_ArmLab_01.unity` 或 `Bathhouse_Spiral_03.unity`。
 4. 先核对 Console，再进入 Play。巨手数学检查入口见[测试指南](docs/testing.md#巨手)。
 
 必须克隆**整个仓库**：`sources/JigglePhysics` 是运行时本地 UPM 依赖。水包嵌入在 `TidePool/Packages/com.abstractocclusion.webgpuwater`，保持项目相对路径；不要换成 Asset Store 下载缓存或旧电脑的绝对路径。

@@ -69,6 +69,12 @@ mkdir -p TidePool/Logs
 
 巨手同步检查也可由 `-executeMethod TidePool.GiantHand.Editor.GiantHandMathChecks.Run` 调用；该方法只抛断言／写日志，没有同类 Play 完成退出协议，自动化调用需单独检查日志和退出行为，不能混用上述测试的通过判据。
 
+## 主菜单与账号
+
+在编辑器和 Windows 独立包分别从主菜单进入。用课程测试账号完成注册、重复注册、密码错误、登录、查询、修改昵称和删除。临时断开数据库验证错误提示和重试，再用 Play 进入泳池。确认构建列表顺序并实跑上文的泳池到井底澡堂检查。请用专用测试库，保留终端退出状态和相应证据。连接器测试、完整视觉和跨关设置验收按[主菜单规范](../TidePool/Assets/_Game/MainMenu/SPEC.md)与[账号规范](../TidePool/Assets/_Game/Accounts/SPEC.md)分别记录。
+
+本机账号库就绪后，指定版本的 Unity 执行 `-executeMethod MainMenuLoginCheck.RunBatch`，由回归自行退出。检查从保存的菜单进入 Play，创建临时账号、覆盖重名和错误密码、修改并重新查询昵称、删除账号、进入实际泳池和验证会话。此命令会在专用库写入并删除测试账号。
+
 ## 水包与水流程
 
 包有确定性 PlayMode 程序集 `AbstractOcclusion.WebGpuWater.Tests`，当前项目 manifest 没有 testables，不能声称该程序集必然已在 Test Runner 出现。先核对发现情况；修改 testables 属依赖配置变更，不在本次文档操作中顺手添加。

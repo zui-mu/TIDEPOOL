@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using TidePool.Accounts;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace TidePool.MainMenu
@@ -12,8 +11,6 @@ namespace TidePool.MainMenu
     [DisallowMultipleComponent]
     public sealed class MainMenuController : MonoBehaviour
     {
-        private const string PoolPath = "Assets/_Game/Scenes/PoolHall_ArmLab_01.unity";
-
         [SerializeField] private InputField username;
         [SerializeField] private InputField password;
         [SerializeField] private InputField nickname;
@@ -27,22 +24,27 @@ namespace TidePool.MainMenu
         [SerializeField] private Button returnToLogin;
         [SerializeField] private Button login;
         [SerializeField] private Button register;
-        [SerializeField] private Button play;
         [SerializeField] private Button saveNickname;
         [SerializeField] private Button deleteAccount;
         [SerializeField] private Button logout;
+        [SerializeField] private MainMenuIntro intro;
+        [SerializeField] private Button openManagement;
+        [SerializeField] private Button returnFromManagement;
+        [SerializeField] private Button retryPresentation;
 
         private AccountService Accounts => AccountService.Shared;
         private CancellationTokenSource lifetime;
         private Text deleteLabel;
         private bool busy;
         private bool creatingAccount;
+        private bool managingAccount;
         private bool confirmingDelete;
         private bool loading;
+        private string presentationMessage = "";
 
         public void Configure(InputField username, InputField password, InputField nickname, Text status,
             Text accountLabel, GameObject formPanel, GameObject accountPanel, Button login, Button register,
-            Button play, Button saveNickname, Button deleteAccount, Button logout)
+            Button saveNickname, Button deleteAccount, Button logout)
         {
             this.username = username;
             this.password = password;
@@ -53,7 +55,6 @@ namespace TidePool.MainMenu
             this.accountPanel = accountPanel;
             this.login = login;
             this.register = register;
-            this.play = play;
             this.saveNickname = saveNickname;
             this.deleteAccount = deleteAccount;
             this.logout = logout;
@@ -65,6 +66,15 @@ namespace TidePool.MainMenu
             this.registrationPanel = registrationPanel;
             this.openRegistration = openRegistration;
             this.returnToLogin = returnToLogin;
+        }
+
+        public void ConfigureIntro(MainMenuIntro intro, Button openManagement, Button returnFromManagement,
+            Button retryPresentation)
+        {
+            this.intro = intro;
+            this.openManagement = openManagement;
+            this.returnFromManagement = returnFromManagement;
+            this.retryPresentation = retryPresentation;
         }
 
         private void Awake()
@@ -79,13 +89,15 @@ namespace TidePool.MainMenu
             register.onClick.AddListener(Register);
             openRegistration.onClick.AddListener(() => ShowRegistration(true));
             returnToLogin.onClick.AddListener(() => ShowRegistration(false));
-            play.onClick.AddListener(Play);
+            openManagement.onClick.AddListener(() => ShowManagement(true));
+            returnFromManagement.onClick.AddListener(() => ShowManagement(false));
+            retryPresentation.onClick.AddListener(intro.Retry);
             saveNickname.onClick.AddListener(SaveNickname);
             deleteAccount.onClick.AddListener(DeleteAccount);
             logout.onClick.AddListener(Logout);
 
+            Accounts.Logout();
             ShowProfile();
-            status.text = Accounts.Current == null ? "" : "Ready to enter the pool hall.";
         }
 
         private void OnDestroy()
@@ -97,11 +109,23 @@ namespace TidePool.MainMenu
 
         private async void Login()
         {
-            if (busy || creatingAccount || Accounts.Current != null) return;
+            if (busy || loading || (!managingAccount && !intro.IsReady) || creatingAccount || Accounts.Current != null)
+                return;
             string loginName = username.text;
             string secret = TakePassword();
-            await Submit("Signing in…", "Ready to enter the pool hall.",
-                token => Accounts.LoginAsync(loginName, secret, token));
+            if (!await Submit("Signing in…", managingAccount ? "Signed in." : "Entering the pool hall…",
+                    token => Accounts.LoginAsync(loginName, secret, token)) || !this || managingAccount)
+                return;
+
+            loading = intro.TryBegin();
+            if (loading)
+                username.text = "";
+            else
+            {
+                Accounts.Logout();
+                status.text = "The pool hall could not be opened. Try again.";
+            }
+            ShowProfile();
         }
 
         private async void Register()
@@ -123,7 +147,17 @@ namespace TidePool.MainMenu
             if (busy || loading || Accounts.Current != null) return;
             creatingAccount = visible;
             TakePassword();
-            status.text = "";
+            status.text = presentationMessage;
+            ShowProfile();
+        }
+
+        private void ShowManagement(bool visible)
+        {
+            if (busy || loading || Accounts.Current != null) return;
+            managingAccount = visible;
+            creatingAccount = false;
+            TakePassword();
+            status.text = presentationMessage;
             ShowProfile();
         }
 
@@ -161,6 +195,7 @@ namespace TidePool.MainMenu
         {
             if (busy || loading) return;
             Accounts.Logout();
+            managingAccount = false;
             SetDeleteConfirmation(false);
             TakePassword();
             nickname.text = "";
@@ -169,32 +204,13 @@ namespace TidePool.MainMenu
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(username.gameObject);
         }
 
-        private void Play()
+        internal void PresentationStatus(string message, bool showRetry)
         {
-            if (busy || loading || Accounts.Current == null) return;
-            int index = SceneUtility.GetBuildIndexByScenePath(PoolPath);
-            if (index < 0)
-            {
-                status.text = "The pool hall is missing from the build.";
-                return;
-            }
-
-            SetDeleteConfirmation(false);
-            TakePassword();
-            loading = true;
+            if (!busy && (status.text.Length == 0 || status.text == presentationMessage))
+                status.text = message;
+            presentationMessage = message;
+            retryPresentation.gameObject.SetActive(showRetry);
             ApplyControlState();
-            status.text = "Entering the pool hall…";
-            try
-            {
-                if (SceneManager.LoadSceneAsync(index, LoadSceneMode.Single) != null) return;
-            }
-            catch (InvalidOperationException)
-            {
-                // Keep the menu usable if the scene is unavailable.
-            }
-            loading = false;
-            ApplyControlState();
-            status.text = "The pool hall could not be opened. Try again.";
         }
 
         public void Exit() => Application.Quit();
@@ -247,12 +263,15 @@ namespace TidePool.MainMenu
         private void ShowProfile()
         {
             AccountProfile profile = Accounts.Current;
-            bool signedIn = profile != null;
+            bool signedIn = managingAccount && profile != null;
             formPanel.SetActive(!signedIn && !creatingAccount);
             registrationPanel.SetActive(!signedIn && creatingAccount);
             accountPanel.SetActive(signedIn);
             nickname.gameObject.SetActive(signedIn || creatingAccount);
-            heading.text = signedIn ? "Account" : creatingAccount ? "Create account" : "Log in";
+            openRegistration.gameObject.SetActive(!managingAccount);
+            openManagement.gameObject.SetActive(!managingAccount);
+            returnFromManagement.gameObject.SetActive(managingAccount);
+            heading.text = creatingAccount ? "Create account" : managingAccount ? "Manage account" : "Log in";
             accountLabel.text = signedIn ? "Signed in as " + profile.Username : "";
             if (signedIn)
             {
@@ -269,11 +288,12 @@ namespace TidePool.MainMenu
             username.interactable = available && !signedIn;
             password.interactable = available;
             nickname.interactable = available;
-            login.interactable = available && !signedIn && !creatingAccount;
+            login.interactable = available && (managingAccount || intro.IsReady) && !signedIn && !creatingAccount;
             register.interactable = available && !signedIn && creatingAccount;
             openRegistration.interactable = available && !signedIn;
             returnToLogin.interactable = available && !signedIn;
-            play.interactable = available && signedIn;
+            openManagement.interactable = available && !signedIn;
+            returnFromManagement.interactable = available && !signedIn;
             saveNickname.interactable = available && signedIn;
             deleteAccount.interactable = available && signedIn;
             logout.interactable = available && signedIn;

@@ -32,7 +32,9 @@ public sealed class FloodAtmosphere : MonoBehaviour
     {
         if(!cycle || adjustment==null)return;
         float t=0;
-        if(cycle.CurrentPhase==PoolWaterCycle.Phase.Filling || cycle.CurrentPhase==PoolWaterCycle.Phase.Flooded)
+        if(cycle.IsPresentingOpening)
+            t=cycle.OpeningIntensity;
+        else if(cycle.CurrentPhase==PoolWaterCycle.Phase.Filling || cycle.CurrentPhase==PoolWaterCycle.Phase.Flooded)
         {
             float total=cycle.refillSeconds+cycle.platformFloodSeconds+cycle.hallFloodSeconds;
             t=Mathf.SmoothStep(0,1,Mathf.Clamp01(cycle.Elapsed/(total*.85f)));

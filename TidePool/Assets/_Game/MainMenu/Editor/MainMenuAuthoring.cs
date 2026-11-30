@@ -112,7 +112,9 @@ public static class MainMenuAuthoring
 
         var formPanel = AddRect(panel, "Sign-In Actions", 0, 206, 328, 102);
         var login = AddButton(formPanel, font, "Login", "Log in", 0, 0, 328, 52, prominent: true);
-        var openRegistration = AddLink(formPanel, font, "OpenRegistration", "Create account", 72, 62, 184, 34);
+        var openRegistration = AddLink(formPanel, font, "OpenRegistration", "Create account", 0, 62, 156, 34);
+        var openManagement = AddLink(formPanel, font, "OpenManagement", "Manage account", 163, 62, 165, 34);
+        var returnFromManagement = AddLink(formPanel, font, "ReturnFromManagement", "Back to log in", 72, 62, 184, 34);
 
         var registrationPanel = AddRect(panel, "Registration Actions", 0, 245, 328, 93);
         var register = AddButton(registrationPanel, font, "Register", "Create account", 0, 0, 328, 46, prominent: true);
@@ -121,19 +123,24 @@ public static class MainMenuAuthoring
         var accountPanel = AddRect(panel, "Signed-In Actions", 0, 244, 328, 93);
         var saveNickname = AddButton(accountPanel, font, "SaveNickname", "Save name", 0, 0, 103, 34);
         var deleteAccount = AddButton(accountPanel, font, "DeleteAccount", "Delete account", 109, 0, 111, 34);
-        var logout = AddButton(accountPanel, font, "Logout", "Sign out", 226, 0, 102, 34);
-        var play = AddButton(accountPanel, font, "Play", "Play", 0, 45, 328, 48, prominent: true);
+        var logout = AddButton(accountPanel, font, "Logout", "Back", 226, 0, 102, 34);
         nickname.gameObject.SetActive(false);
         registrationPanel.gameObject.SetActive(false);
         accountPanel.gameObject.SetActive(false);
-        play.interactable = false;
+        returnFromManagement.gameObject.SetActive(false);
         var status = AddText(panel, font, "Status", "", 0, 343, 328, 35, 15, Accent);
         var exit = AddLink(frame, font, "Exit", "Exit game", 1370, 828, 157, 42);
+        var retry = AddButton(frame, font, "RetryPresentation", "Retry", 720, 760, 160, 44);
+        retry.gameObject.SetActive(false);
 
         var controller = canvasObject.AddComponent<MainMenuController>();
+        var intro = canvasObject.AddComponent<MainMenuIntro>();
+        var console = scene.GetRootGameObjects().Single(root => root.name == "GiantHand Console");
+        intro.Configure(controller, camera, background.gameObject, console, panel, wordmark);
         controller.Configure(username, password, nickname, status, accountLabel, formPanel.gameObject, accountPanel.gameObject,
-            login, register, play, saveNickname, deleteAccount, logout);
+            login, register, saveNickname, deleteAccount, logout);
         controller.ConfigurePages(heading, registrationPanel.gameObject, openRegistration, returnToLogin);
+        controller.ConfigureIntro(intro, openManagement, returnFromManagement, retry);
         UnityEventTools.AddPersistentListener(exit.onClick, controller.Exit);
 
         var events = new GameObject("EventSystem");
@@ -204,7 +211,7 @@ public static class MainMenuAuthoring
     {
         var border = AddImage(panel, name, 0, y, 328, 43, new Color32(129, 168, 180, 190));
         border.GetComponent<Image>().raycastTarget = true;
-        var surface = AddImage(border, "Field Surface", 1, 1, 326, 41, new Color32(10, 31, 40, 237));
+        var surface = AddImage(border, "Field Surface", 2, 2, 324, 39, new Color32(10, 31, 40, 237));
         var viewport = AddRect(surface, "Text Viewport", 13, 0, 299, 41);
         viewport.gameObject.AddComponent<RectMask2D>();
         var placeholder = AddText(viewport, font, "Placeholder", label,
@@ -243,7 +250,7 @@ public static class MainMenuAuthoring
         var image = rect.GetComponent<Image>();
         if (prominent) image.sprite = MainMenuStageArt.BrushedButton();
         image.raycastTarget = true;
-        AddImage(rect, "Steel Highlight", 1, 1, width - 2, 1, new Color32(234, 251, 255, 182));
+        AddImage(rect, "Steel Highlight", 1, 1, width - 2, 2, new Color32(234, 251, 255, 182));
         AddImage(rect, "Lower Edge", 1, height - 2, width - 2, 1, new Color32(7, 18, 27, 145));
         AddText(rect, font, "Label", label, 4, 0, width - 8, height, prominent ? 22 : 14, Frost,
             TextAnchor.MiddleCenter);

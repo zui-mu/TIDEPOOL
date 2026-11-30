@@ -1,6 +1,10 @@
 using System;
 using System.Collections;
 using System.Linq;
+using System.Threading;
+using TidePool.Accounts;
+using TidePool.GiantHand;
+using TidePool.MainMenu;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -82,38 +86,81 @@ public static class MainMenuLoginCheck
 
     static IEnumerator Exercise()
     {
-        yield return null;
+        MainMenuIntro intro;
+        while (!(intro = Object.FindAnyObjectByType<MainMenuIntro>()) || !intro.IsReady)
+            yield return null;
+
+        var session = Object.FindAnyObjectByType<PoolOpeningSession>();
+        Scene pool = SceneManager.GetSceneByPath(Pool);
+        Check(pool.isLoaded && session && session.gameObject.scene == pool, "The live pool must load before login.");
+        var camera = session.View;
+        var water = session.Water;
+        var player = water.player.GetComponent<PlayerMovement>();
+        var arm = Object.FindAnyObjectByType<GiantHandCircularArmDriver>();
+        Check(arm && arm.IsSolved && arm.WristError < .02f && arm.MaxBoneLengthError < .02f,
+            "The real arm must hold its opening pose without changing the link lengths.");
+        float heldHeight = water.WaterHeight;
+        Check(Mathf.Abs(heldHeight - .9f) < .01f && heldHeight > water.poolHeight &&
+            Camera.main == camera && water.IsPresentingOpening && player.IsMovementLockedBy(session),
+            "The menu must own the real camera, partially raised water and movement.");
+        water.Advance(60f);
+        Check(!water.TryInteract() && !water.BeginFloodFromLetter() && !water.letter.PickedUp &&
+            Mathf.Abs(water.WaterHeight - heldHeight) < .01f, "The menu must not advance the gameplay water or letter.");
+        Check(!Object.FindObjectsByType<Button>(FindObjectsInactive.Include)
+            .Any(button => button.name == "Play" && button.gameObject.scene.path == Menu), "The menu must have no Play button.");
+
         var username = Control<InputField>("Username");
         var password = Control<InputField>("Password");
         var nickname = Control<InputField>("Nickname");
         var status = Control<Text>("Status");
         var login = Control<Button>("Login");
         var register = Control<Button>("Register");
-        var play = Control<Button>("Play");
         var save = Control<Button>("SaveNickname");
         var delete = Control<Button>("DeleteAccount");
         var logout = Control<Button>("Logout");
+        var openRegistration = Control<Button>("OpenRegistration");
+        var returnToLogin = Control<Button>("ReturnToLogin");
+        var openManagement = Control<Button>("OpenManagement");
+        var returnFromManagement = Control<Button>("ReturnFromManagement");
         string testName = "qa_" + Guid.NewGuid().ToString("N").Substring(0, 14);
         const string testPassword = "TemporaryTestP4ssword!";
 
-        Check(!play.IsInteractable(), "Play must be locked while signed out.");
-        Check(password.contentType == InputField.ContentType.Password, "Password field must mask input.");
-        Check(!nickname.gameObject.activeInHierarchy, "Login must start with only username and password visible.");
-        var openRegistration = Control<Button>("OpenRegistration");
-        var returnToLogin = Control<Button>("ReturnToLogin");
+        Check(password.contentType == InputField.ContentType.Password && !nickname.gameObject.activeInHierarchy,
+            "Login must mask the password and hide the nickname field.");
         openRegistration.onClick.Invoke();
         Check(nickname.gameObject.activeInHierarchy && register.gameObject.activeInHierarchy, "Registration must expose the nickname.");
         returnToLogin.onClick.Invoke();
-        Check(!nickname.gameObject.activeInHierarchy && login.gameObject.activeInHierarchy, "Returning restores the login form.");
+        Check(!nickname.gameObject.activeInHierarchy && login.gameObject.activeInHierarchy, "Back restores the login form.");
+        openManagement.onClick.Invoke();
+        Check(returnFromManagement.gameObject.activeInHierarchy, "Account management needs a separate entry.");
+        returnFromManagement.onClick.Invoke();
 
         var eventSystem = EventSystem.current;
-        Check(eventSystem && eventSystem.currentInputModule, "MainMenu must have an active UI input module.");
-        ExecuteEvents.Execute(username.gameObject, new PointerEventData(eventSystem)
+        Check(eventSystem && eventSystem.currentInputModule, "The menu needs an active UI input module.");
+        var field = (RectTransform)username.transform;
+        var title = GameObject.Find("Waterline wordmark").transform;
+        camera.aspect = 4f / 3f;
+        yield return null;
+        foreach (Vector3 position in new[] { field.TransformPoint(field.rect.center), title.position })
         {
-            button = PointerEventData.InputButton.Left
-        }, ExecuteEvents.pointerClickHandler);
+            var center = camera.WorldToViewportPoint(position);
+            Check(center.z > 0 && center.x > .05f && center.x < .95f && center.y > .05f && center.y < .95f,
+                "The form and title need to stay in the frame at 4:3.");
+        }
+        camera.ResetAspect();
+        yield return null;
+        var pointer = new PointerEventData(eventSystem)
+        {
+            button = PointerEventData.InputButton.Left,
+            position = RectTransformUtility.WorldToScreenPoint(camera, field.TransformPoint(field.rect.center))
+        };
+        var hits = new System.Collections.Generic.List<RaycastResult>();
+        eventSystem.RaycastAll(pointer, hits);
+        Check(hits.Count > 0 && hits[0].gameObject.GetComponentInParent<InputField>() == username,
+            "The live 3D panel must accept pointer hits on the form.");
+        ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, pointer, ExecuteEvents.pointerClickHandler);
         for (int frame = 0; frame < 8 && !username.isFocused; frame++) yield return null;
-        Check(username.isFocused, "A click on the username field must activate text entry.");
+        Check(username.isFocused, "Clicking the username field must activate text entry.");
         username.ProcessEvent(new Event { type = EventType.KeyDown, keyCode = KeyCode.Q, character = 'q' });
         Check(username.text == "q", "A keyboard character must reach the focused username field.");
         eventSystem.SetSelectedGameObject(null);
@@ -124,86 +171,87 @@ public static class MainMenuLoginCheck
         password.text = testPassword;
         register.onClick.Invoke();
         while (register.gameObject.activeInHierarchy && !register.IsInteractable()) yield return null;
-        Check(!play.IsInteractable(), "Register must not bypass login.");
-        Check(password.text.Length == 0, "Register must clear the entered password.");
-        Check(status.text.StartsWith("Account created.", StringComparison.Ordinal),
-            "Initial registration did not create the account. Menu status: " + status.text);
+        Check(AccountService.Shared.Current == null && !session.Playing && password.text.Length == 0 &&
+            status.text.StartsWith("Account created.", StringComparison.Ordinal),
+            "Registration must create the row, clear the password and stay in the menu. Status: " + status.text);
 
         openRegistration.onClick.Invoke();
         password.text = testPassword;
         register.onClick.Invoke();
         while (register.gameObject.activeInHierarchy && !register.IsInteractable()) yield return null;
-        Check(status.text == "That username is already registered." && !play.IsInteractable(),
-            "Duplicate registration must be rejected. Menu status: " + status.text);
+        Check(status.text == "That username is already registered.", "Duplicate registration must be rejected.");
         returnToLogin.onClick.Invoke();
 
         password.text = "IncorrectP4ssword!";
         login.onClick.Invoke();
         while (!login.IsInteractable()) yield return null;
-        Check(!play.IsInteractable(), "Incorrect password must leave the player signed out.");
+        Check(AccountService.Shared.Current == null && !session.Playing && water.IsPresentingOpening,
+            "Incorrect credentials must leave the opening in place.");
+
+        openManagement.onClick.Invoke();
         password.text = testPassword;
         login.onClick.Invoke();
         while (login.gameObject.activeInHierarchy && !login.IsInteractable()) yield return null;
-        Check(play.IsInteractable() && save.gameObject.activeInHierarchy,
-            "MySQL login must unlock Play and account controls. Menu status: " + status.text);
-
+        Check(save.gameObject.activeInHierarchy && water.IsPresentingOpening, "Management login must stay on the opening.");
         nickname.text = "QA 玫瑰";
         save.onClick.Invoke();
         while (!save.IsInteractable()) yield return null;
         logout.onClick.Invoke();
-        Check(!play.IsInteractable(), "Sign out must lock Play again.");
+        openManagement.onClick.Invoke();
         password.text = testPassword;
         login.onClick.Invoke();
         while (login.gameObject.activeInHierarchy && !login.IsInteractable()) yield return null;
         Check(nickname.text == "QA 玫瑰", "Nickname update must survive a fresh MySQL lookup.");
 
+        delete.onClick.Invoke();
+        Check(status.text.StartsWith("Enter your password", StringComparison.Ordinal), "Deletion must confirm the password.");
         password.text = testPassword;
         delete.onClick.Invoke();
-        if (delete.IsInteractable() && delete.gameObject.activeInHierarchy)
-        {
-            password.text = testPassword;
-            delete.onClick.Invoke();
-        }
         while (delete.gameObject.activeInHierarchy && !delete.IsInteractable()) yield return null;
-        Check(!play.IsInteractable() && login.gameObject.activeInHierarchy, "Successful deletion must sign the player out.");
+        Check(AccountService.Shared.Current == null && login.gameObject.activeInHierarchy, "Deletion must sign the player out.");
+        returnFromManagement.onClick.Invoke();
         username.text = testName;
         password.text = testPassword;
         login.onClick.Invoke();
         while (!login.IsInteractable()) yield return null;
-        Check(!play.IsInteractable(), "A deleted account must not be able to sign in.");
+        Check(AccountService.Shared.Current == null && !session.Playing, "A deleted account must not sign in.");
 
         openRegistration.onClick.Invoke();
         nickname.text = "Temporary QA";
         password.text = testPassword;
         register.onClick.Invoke();
         while (register.gameObject.activeInHierarchy && !register.IsInteractable()) yield return null;
+        Check(status.text.StartsWith("Account created.", StringComparison.Ordinal), "A deleted username must be reusable.");
+
         password.text = testPassword;
         login.onClick.Invoke();
-        while (login.gameObject.activeInHierarchy && !login.IsInteractable()) yield return null;
-        Check(play.IsInteractable(), "Recreation confirms the previous unique row was actually removed.");
-
-        play.onClick.Invoke();
-        while (SceneManager.GetActiveScene().path == Menu) yield return null;
-        yield return null;
-        Check(SceneManager.GetActiveScene().path == Pool, "Play must enter the actual deep pool.");
-        Check(Camera.main && Object.FindAnyObjectByType<PoolWaterCycle>(), "The pool starts with its real camera and water controller.");
-
-        // Return independently of the future pause UI and remove this run's test account.
-        SceneManager.LoadScene(0);
-        yield return null;
-        yield return null;
-        delete = Control<Button>("DeleteAccount");
-        password = Control<InputField>("Password");
-        Check(Control<Button>("Play").IsInteractable(), "The signed-in profile survives a scene change within this session.");
-        password.text = testPassword;
-        delete.onClick.Invoke();
-        if (delete.IsInteractable() && delete.gameObject.activeInHierarchy)
+        bool sawDraining = false;
+        while (!session.Playing)
         {
-            password.text = testPassword;
-            delete.onClick.Invoke();
+            Check(camera.transform.position.y > water.WaterHeight,
+                "The gameplay camera must remain above the water during the handoff.");
+            Check(player.IsMovementLockedBy(session) && !camera.GetComponent<CameraFollow>().enabled &&
+                water.IsPresentingOpening && !water.TryInteract(),
+                "Water interaction, camera follow and movement must stay locked through menu teardown.");
+            if (water.IsPresentingOpening && water.WaterHeight < heldHeight - .05f && water.WaterHeight > water.poolHeight + .05f)
+            {
+                sawDraining = true;
+            }
+            yield return null;
         }
-        while (delete.gameObject.activeInHierarchy && !delete.IsInteractable()) yield return null;
-        Check(!Control<Button>("Play").IsInteractable(), "Test account was removed.");
+        Check(sawDraining, "Successful normal login must gradually drain the same water.");
+        Check(SceneManager.GetActiveScene() == pool && !SceneManager.GetSceneByPath(Menu).isLoaded &&
+            Camera.main == camera && camera.GetComponent<CameraFollow>().enabled, "Gameplay must reuse the pool and its camera.");
+        Check(!water.IsPresentingOpening && water.CurrentPhase == PoolWaterCycle.Phase.Pool &&
+            Mathf.Abs(water.WaterHeight - water.poolHeight) < .01f && !player.IsMovementLocked && !water.letter.PickedUp,
+            "Handoff must restore initial water, letter and controls.");
+        Check(water.TryInteract() && water.CurrentPhase == PoolWaterCycle.Phase.Draining,
+            "Normal pool interaction must work after the opening.");
+
+        var cleanup = AccountService.Shared.DeleteAsync(testPassword, CancellationToken.None);
+        while (!cleanup.IsCompleted) yield return null;
+        cleanup.GetAwaiter().GetResult();
+        Check(AccountService.Shared.Current == null, "The test account must be cleaned up.");
     }
 
     static T Control<T>(string name) where T : Component

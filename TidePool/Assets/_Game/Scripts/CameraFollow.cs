@@ -27,12 +27,17 @@ public class CameraFollow : MonoBehaviour
     private Renderer[] targetRenderers;
     private ShadowCastingMode[] originalShadowModes;
     private bool hidden;
+    private bool initialized;
     public bool IsObstructed {get;private set;}
     public float ResolvedDistance => currentDistance;
     public float CollisionRadius {get;private set;}
 
-    private void Start()
+    private void Start() => InitializeView();
+
+    private void InitializeView()
     {
+        if (initialized) return;
+        initialized = true;
         yaw=transform.eulerAngles.y;
         pitch=Mathf.Clamp(Mathf.DeltaAngle(0,transform.eulerAngles.x),minPitch,maxPitch);
         preferredDistance = distance;
@@ -47,6 +52,17 @@ public class CameraFollow : MonoBehaviour
     public bool IsCameraObstacle(Collider collider)
     {
         return collider && !collider.isTrigger && collider.transform!=target && !collider.transform.IsChildOf(target);
+    }
+    public Pose PrepareOpeningTarget()
+    {
+        InitializeView();
+        if (!target) return new Pose(transform.position, transform.rotation);
+        Vector3 focus = target.position + Vector3.up * lookHeight;
+        Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
+        Vector3 direction = rotation * Vector3.back;
+        currentDistance = Mathf.Min(distance, FindSafeDistance(focus, direction, distance));
+        recoveryVelocity = 0f;
+        return new Pose(focus + direction * currentDistance, rotation);
     }
     private void LateUpdate()
     {
@@ -73,6 +89,20 @@ public class CameraFollow : MonoBehaviour
         Vector3 focus=target.position+Vector3.up*lookHeight;
         Quaternion rotation=Quaternion.Euler(pitch,yaw,0);
         Vector3 direction=rotation*Vector3.back;
+        float requestedDistance = enableScrollZoom ? preferredDistance : distance;
+        float castDistance = enableScrollZoom ? Mathf.Max(requestedDistance, currentDistance) : requestedDistance;
+        float safeDistance = FindSafeDistance(focus, direction, castDistance);
+        IsObstructed = safeDistance < requestedDistance - .01f;
+        // Obstructions pull the camera in immediately. Intentional zoom and recovery ease in.
+        if(safeDistance<currentDistance){currentDistance=safeDistance;recoveryVelocity=0;}
+        else currentDistance=Mathf.SmoothDamp(currentDistance,Mathf.Min(requestedDistance,safeDistance),ref recoveryVelocity,recoveryTime);
+        currentDistance=Mathf.Min(currentDistance,safeDistance);
+        transform.SetPositionAndRotation(focus+direction*currentDistance,rotation);
+        SetHidden(currentDistance<1.05f);
+    }
+
+    private float FindSafeDistance(Vector3 focus, Vector3 direction, float castDistance)
+    {
         // Protect the whole near clipping rectangle, not only the camera's centre point.
         float radius=collisionRadius;
         if(viewCamera)
@@ -81,9 +111,6 @@ public class CameraFollow : MonoBehaviour
             radius=Mathf.Max(radius,halfHeight*Mathf.Sqrt(1+viewCamera.aspect*viewCamera.aspect)+.025f);
         }
         CollisionRadius=radius;
-        float requestedDistance = enableScrollZoom ? preferredDistance : distance;
-        // Check the camera's current position too while it is easing toward a closer zoom.
-        float castDistance = enableScrollZoom ? Mathf.Max(requestedDistance, currentDistance) : requestedDistance;
         float safeDistance = castDistance;
         int count=Physics.SphereCastNonAlloc(focus,radius,direction,hits,castDistance,collisionLayers,QueryTriggerInteraction.Ignore);
         RaycastHit[] results=hits;
@@ -94,13 +121,7 @@ public class CameraFollow : MonoBehaviour
         }
         for(int i=0;i<count;i++)
             if(IsCameraObstacle(results[i].collider))safeDistance=Mathf.Min(safeDistance,Mathf.Max(0,results[i].distance-wallPadding));
-        IsObstructed = safeDistance < requestedDistance - .01f;
-        // Obstructions pull the camera in immediately. Intentional zoom and recovery ease in.
-        if(safeDistance<currentDistance){currentDistance=safeDistance;recoveryVelocity=0;}
-        else currentDistance=Mathf.SmoothDamp(currentDistance,Mathf.Min(requestedDistance,safeDistance),ref recoveryVelocity,recoveryTime);
-        currentDistance=Mathf.Min(currentDistance,safeDistance);
-        transform.SetPositionAndRotation(focus+direction*currentDistance,rotation);
-        SetHidden(currentDistance<1.05f);
+        return safeDistance;
     }
     private void SetHidden(bool value)
     {

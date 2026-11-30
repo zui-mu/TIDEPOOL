@@ -60,7 +60,12 @@ public sealed class CeilingSeepage : MonoBehaviour
     {
         if(!cycle || ceilingPoints==null || ceilingPoints.Length==0)return;
         bool flowing=cycle.CurrentPhase==PoolWaterCycle.Phase.Filling && cycle.WaterHeight<cycle.floodedHeight-.03f;
-        Intensity=flowing ? Mathf.Lerp(.06f,1,Mathf.SmoothStep(0,1,cycle.Elapsed/25f)) : 0;
+        if(cycle.IsPresentingOpening)
+        {
+            Intensity=cycle.OpeningIntensity;
+            flowing=Intensity>.005f;
+        }
+        else Intensity=flowing ? Mathf.Lerp(.06f,1,Mathf.SmoothStep(0,1,cycle.Elapsed/25f)) : 0;
         if(!flowing){ResetSeepage();return;}
         // Stretched particles and thread geometry can cross the surface even when their
         // centre point is in air. The shader clips every fragment as the last line of defence.

@@ -11,7 +11,7 @@ tags: [game, composition]
 
 ## 职责
 
-正式构建从主菜单启动。登录后选择 Play 进入深色巨手泳池，再按照门洞现有条件进入井底澡堂。场景路径依次为 `Scenes/MainMenu.unity`、`Scenes/PoolHall_ArmLab_01.unity`、`Scenes/Bathhouse_Spiral_03.unity`。
+正式构建从主菜单启动，并预载深色巨手泳池。普通登录成功后自动进入泳池开场，保留已加载的泳池实例。之后按门洞现有条件进入井底澡堂。场景路径依次为 `Scenes/MainMenu.unity`、`Scenes/PoolHall_ArmLab_01.unity`、`Scenes/Bathhouse_Spiral_03.unity`。
 
 ## 模块之间的边
 

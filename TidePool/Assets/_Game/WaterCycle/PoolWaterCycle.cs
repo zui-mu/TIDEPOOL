@@ -35,6 +35,8 @@ public sealed class PoolWaterCycle : MonoBehaviour
     public Phase CurrentPhase { get; private set; }
     public float Elapsed { get; private set; }
     public float WaterHeight => waterFrame ? waterFrame.position.y : poolHeight;
+    public bool IsPresentingOpening { get; private set; }
+    public float OpeningIntensity { get; private set; }
     Vector3 spawnPosition;
     Quaternion spawnRotation;
     GUIStyle hintStyle;
@@ -42,10 +44,11 @@ public sealed class PoolWaterCycle : MonoBehaviour
     void Start()
     {
         if (player) { spawnPosition = player.position; spawnRotation = player.rotation; }
-        ResetSequence(false);
+        if (!IsPresentingOpening) ResetSequence(false);
     }
     void Update()
     {
+        if (IsPresentingOpening) return;
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
@@ -57,7 +60,7 @@ public sealed class PoolWaterCycle : MonoBehaviour
     public bool PlayerInRange() => player && Vector3.Distance(player.position, transform.position) <= interactionDistance;
     public bool TryInteract()
     {
-        if (!waterFrame) return false;
+        if (IsPresentingOpening || !waterFrame) return false;
         if (CurrentPhase == Phase.Pool)
         {
             CurrentPhase = Phase.Draining; Elapsed = 0; onDrainStarted.Invoke(); return true;
@@ -66,12 +69,12 @@ public sealed class PoolWaterCycle : MonoBehaviour
     }
     public bool BeginFloodFromLetter()
     {
-        if (!waterFrame || CurrentPhase != Phase.Empty) return false;
+        if (IsPresentingOpening || !waterFrame || CurrentPhase != Phase.Empty) return false;
         CurrentPhase = Phase.Filling; Elapsed = 0; onFloodStarted.Invoke(); return true;
     }
     public void Advance(float seconds)
     {
-        if (!waterFrame || seconds <= 0) return;
+        if (IsPresentingOpening || !waterFrame || seconds <= 0) return;
         if (CurrentPhase == Phase.Draining)
         {
             Elapsed = Mathf.Min(Elapsed + seconds, drainSeconds);
@@ -94,6 +97,25 @@ public sealed class PoolWaterCycle : MonoBehaviour
     {
         Vector3 p = waterFrame.position; p.y = height; waterFrame.position = p;
     }
+    public void BeginOpening(float height, float intensity)
+    {
+        ResetSequence(false);
+        IsPresentingOpening = true;
+        UpdateOpening(height, intensity);
+    }
+    public void UpdateOpening(float height, float intensity)
+    {
+        if (!IsPresentingOpening || !waterFrame) return;
+        OpeningIntensity = Mathf.Clamp01(intensity);
+        SetHeight(height);
+    }
+    public void CompleteOpening()
+    {
+        if (!IsPresentingOpening) return;
+        IsPresentingOpening = false;
+        OpeningIntensity = 0f;
+        ResetSequence(true);
+    }
     public void ResetSequence(bool resetPlayer)
     {
         CurrentPhase = Phase.Pool; Elapsed = 0;
@@ -113,7 +135,7 @@ public sealed class PoolWaterCycle : MonoBehaviour
     }
     void OnGUI()
     {
-        if (!showHints) return;
+        if (IsPresentingOpening || !showHints) return;
         if (hintStyle == null) hintStyle = new GUIStyle(GUI.skin.label) { fontSize = 19, alignment = TextAnchor.MiddleCenter, wordWrap = true };
         string text = "";
         if (CurrentPhase == Phase.Pool && PlayerInRange()) text = "E  -  Drain the pool";

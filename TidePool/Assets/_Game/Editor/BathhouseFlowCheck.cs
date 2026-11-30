@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -28,7 +27,7 @@ public static class BathhouseFlowCheck
     static void Start(bool direct)
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Use an isolated batch editor.");
-        EditorSceneManager.OpenScene(direct ? BathhouseSceneAuthoring.ScenePath : GirlPlayerIntegration.ScenePath);
+        EditorSceneManager.OpenScene(direct ? SpiralBathhouseAuthoring.ScenePath : GirlPlayerIntegration.ScenePath);
         SessionState.SetInt(State, direct ? 2 : 1);
         EditorApplication.EnterPlaymode();
     }
@@ -151,58 +150,37 @@ public static class BathhouseFlowCheck
                             "gate remains closed on arrival during " + expected);
                     }
                 }
-                while (SceneManager.GetActiveScene().path != BathhouseSceneAuthoring.ScenePath) yield return null;
+                while (SceneManager.GetActiveScene().path != SpiralBathhouseAuthoring.ScenePath) yield return null;
                 Require(!cycle, "first level unloaded");
             }
 
             for (int i = 0; i < 12; i++) yield return null;
-            Require(SceneManager.GetActiveScene().path == BathhouseSceneAuthoring.ScenePath, "active bathhouse");
+            Require(SceneManager.GetActiveScene().path == SpiralBathhouseAuthoring.ScenePath, "active bathhouse");
             var objects = SceneManager.GetActiveScene().GetRootGameObjects()
                 .SelectMany(root => root.GetComponentsInChildren<Transform>(true)).ToArray();
             Require(objects.All(t => GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject) == 0),
-                "no missing scripts in the bathhouse");
-            Require(objects.Select(t => t.GetComponent<MeshFilter>())
-                .Count(filter => filter && filter.sharedMesh && filter.sharedMesh.name == "ShowerStation") == 11,
-                "eleven complete shower stations");
+                "no missing scripts in the spiral bathhouse");
+            var geometry = objects.Single(t => t.name == "Spiral Bathhouse Geometry");
+            var showers = objects.Single(t => t.name == "Showers Along the Spiral");
+            Require(geometry.Find("Spiral Stair Treads") && showers.Find("Shower supply piping") &&
+                !showers.Find("Water that never reaches a tread"), "spiral treads and dry showers survive the transition");
             var character = Object.FindObjectsByType<PlayerMovement>().Single();
             var view = Camera.main;
             var girl = character.GetComponent<GirlPlayerAnimation>();
-            Require(view && view.GetComponent<CameraFollow>() && girl && girl.animator && girl.animator.isHuman, "playable girl and follow camera");
-            Require(!Object.FindAnyObjectByType<PoolWaterCycle>() && !GameObject.Find("GiantHand_Controls"), "pool objects unloaded");
+            Require(view && view.GetComponent<CameraFollow>() && girl && girl.animator && girl.animator.isHuman,
+                "playable girl and follow camera");
+            Require(!Object.FindAnyObjectByType<PoolWaterCycle>() && !GameObject.Find("GiantHand_Controls"),
+                "pool water and GiantHand are unloaded");
             float startZ = character.transform.position.z;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
-            for (int i = 0; i < 140; i++) yield return null;
+            for (int i = 0; i < 120; i++) yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             for (int i = 0; i < 4; i++) yield return null;
-            Require(character.transform.position.z > startZ + 2f && character.IsGrounded, "keyboard walks from entrance onto the tiled floor");
-            Require(Physics.Raycast(new Vector3(3f, 1.5f, 5f), Vector3.right, out var wall, 3.2f) && wall.distance > 2f,
-                "clear aisle and solid side wall");
-            Require(!Physics.Raycast(new Vector3(1.4f, 1.3f, 8f), Vector3.forward, 3f), "open doorway to warm alcove");
-            SaveCamera(view, "game");
-            var shot = new GameObject("Temporary bathhouse composition camera").AddComponent<Camera>();
-            shot.CopyFrom(view);
-            shot.enabled = false;
-            shot.transform.position = new Vector3(1.10f, 1.58f, .66f);
-            shot.transform.LookAt(new Vector3(4.78f, 1.45f, 9.6f));
-            shot.fieldOfView = 65f;
-            // Move the player out of the architectural shot after capturing the real game camera.
-            Teleport(character.GetComponent<CharacterController>(), new Vector3(1.6f, 1.03f, -.4f));
-            SaveCamera(shot, "interior");
-            shot.transform.position = new Vector3(4.52f, 1.55f, .64f);
-            shot.transform.LookAt(new Vector3(5.92f, 1.43f, 2.70f));
-            shot.fieldOfView = 59f;
-            SaveCamera(shot, "shower");
-            Object.Destroy(shot.gameObject);
-            var body = character.GetComponent<CharacterController>();
-            Teleport(body, new Vector3(1.52f, 1.02f, 8.8f));
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
-            for (int i = 0; i < 160; i++) yield return null;
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-            float reachedZ = character.transform.position.z;
-            Require(reachedZ > 10.4f && reachedZ < 11.7f && character.IsGrounded, "walk through the warm doorway and stop at the bench");
+            Require(character.transform.position.z > startZ + 2f && character.IsGrounded,
+                "keyboard walks from the spiral spawn onto the tiled floor");
             var follow = view.GetComponent<CameraFollow>();
             Require(!Physics.OverlapSphere(view.transform.position, follow.CollisionRadius * .95f)
-                .Any(follow.IsCameraObstacle), "third-person camera stays clear at the bench");
+                .Any(follow.IsCameraObstacle), "third-person camera stays clear in the spiral bathhouse");
         }
         finally
         {
@@ -232,31 +210,5 @@ public static class BathhouseFlowCheck
     {
         if (!ok) throw new InvalidOperationException("Bathhouse check failed: " + label);
         Debug.Log("Bathhouse check: " + label);
-    }
-
-    static void SaveCamera(Camera view, string name)
-    {
-        string folder = Path.Combine(Application.dataPath, "../Logs/Bathhouse");
-        Directory.CreateDirectory(folder);
-        var target = RenderTexture.GetTemporary(1440, 810, 24);
-        var previous = RenderTexture.active;
-        var previousTarget = view.targetTexture;
-        var pixels = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
-        try
-        {
-            view.targetTexture = target;
-            view.Render();
-            RenderTexture.active = target;
-            pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
-            pixels.Apply();
-            File.WriteAllBytes(Path.Combine(folder, name + ".png"), pixels.EncodeToPNG());
-        }
-        finally
-        {
-            view.targetTexture = previousTarget;
-            RenderTexture.active = previous;
-            RenderTexture.ReleaseTemporary(target);
-            Object.DestroyImmediate(pixels);
-        }
     }
 }

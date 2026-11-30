@@ -20,7 +20,7 @@ GiantHandCircularArmDriver.Refresh 验证骨架，求圆弧并用自写 FK 检�
 
 GiantHandPalmControl 反算腕目标并保持 pole；其独立跟随分支可夹紧目标。正式抓取使用 TryApplyWristGoal 驱动，结果应依据实际提交和误差判断，不把目标被夹紧当作原目标已命中。
 
-GiantArmIKDriver／GiantHandDebugView 是旧 Two-Bone 适配；HandGripController／FingerGripDriver 是预设角插值，不是接触 IK。GiantHandArcLab 为单独实验入口，不等同于真实场景驱动的所有约束。
+GiantArmIKDriver／GiantHandDebugView 是旧 Two-Bone 适配；HandGripController／FingerGripDriver 是预设角插值，不是接触 IK。圆弧计算可运行巨手数学断言；实际场景的驱动约束在泳池首关检查。
 
 ## 写入权与只读视图
 

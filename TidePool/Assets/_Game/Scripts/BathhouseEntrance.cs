@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 [RequireComponent(typeof(BoxCollider))]
 public sealed class BathhouseEntrance : MonoBehaviour
 {
-    const string Destination = "Assets/_Game/Scenes/Bathhouse_02.unity";
+    const string Destination = "Assets/_Game/Scenes/Bathhouse_Spiral_03.unity";
 
     [SerializeField] private CharacterController player;
     [SerializeField] private PoolWaterCycle waterCycle;

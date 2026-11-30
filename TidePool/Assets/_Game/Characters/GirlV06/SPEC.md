@@ -18,7 +18,7 @@ tags: [character]
 
 - [tidepool-jump](../../../../../docs/superpowers/specs/2026-11-06-full-jump-sequence-design.md) 拥有完整跳跃时钟与实际起跳确认；其子节点 tidepool-moving-jump 拥有移动跳规则。
 - [tidepool-hair](../../../../../docs/superpowers/specs/2026-11-06-girl-braid-dynamics-design.md) 拥有当前 Jiggle 适配、绑定和重置；旧自写弹簧不能同时写发骨。
-- GirlShoulderCorrectives 负责肩部姿态修形，GirlPlayerAnimation 根据真实速度驱动走跑和视觉子对象转向；GirlAnimationPreview 是独立验证用途，不代替主控桥。
+- GirlShoulderCorrectives 负责肩部姿态修形，GirlPlayerAnimation 根据真实速度驱动走跑和视觉子对象转向；角色导入通过资源检查验证；泳池中的运行装配由角色 Play Mode 回归验证。
 
 ## 当前接入事实
 

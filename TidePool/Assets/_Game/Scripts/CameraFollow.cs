@@ -66,7 +66,7 @@ public class CameraFollow : MonoBehaviour
     }
     private void LateUpdate()
     {
-        if(!target)return;
+        if(!target || TidePool.Settings.SettingsHost.BlocksGameplayInput)return;
         var mouse=Mouse.current;
         if(mouse!=null && mouse.rightButton.isPressed)
         {

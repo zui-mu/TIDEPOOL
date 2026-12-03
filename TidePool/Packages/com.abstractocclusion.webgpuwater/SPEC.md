@@ -15,6 +15,8 @@ tags: [third-party, water, urp]
 
 包以 embedded 的项目相对路径存在，保留源码、默认资源和 LICENSE。现有 Unity 6.6 EntityId 兼容修改必须在升级时核对，不用下载缓存替换当前源码。
 
+TidePool 的设置面板通过 WaterVolume.SceneInputBlocked 暂停场景指针和键盘路由。此接口由第一方设置入口提供回调。启用时清理本次拖拽，等待已按住的指针释放，模拟和渲染仍走原来的生命周期。此本地适配位于 WaterVolume 和 WaterInputRouter。
+
 ## 程序集与资源边界
 
 当前 Runtime asmdef 显式引用 Core、URP 和 Input System，不能照上游旧说明宣称“无 URP 也能编译”。Editor 是独立 Editor-only 程序集，Tests 使用 TestAssemblies；内部 API 的友元可见性不等于第一方任意调用内部实现的承诺。

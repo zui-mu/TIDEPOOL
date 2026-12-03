@@ -48,6 +48,7 @@ public static class SpiralBathhouseAuthoring
         SpiralBathhouseGeometry.Build(geometry, wall, floor, step, generated);
         AddEntry(geometry, floor, wall);
         InstallFixtures(geometry, AddShowers(), wall, step);
+        GameSettingsAuthoring.Install(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();

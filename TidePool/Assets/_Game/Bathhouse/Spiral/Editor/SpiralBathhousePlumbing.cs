@@ -8,7 +8,7 @@ internal static class SpiralBathhousePlumbing
     private const string MaterialsFolder = "Assets/_Game/Bathhouse/Materials";
     private const float Turn = 2f * Mathf.PI;
     private const float MainRadius = .016f;
-    private const float MainWallGap = .050f;
+    internal const float MainWallGap = .050f;
     private const float EndMargin = .11f;
     private const int TubeSides = 10;
 
@@ -120,7 +120,7 @@ internal static class SpiralBathhousePlumbing
         return reference + Mathf.DeltaAngle(reference * Mathf.Rad2Deg, AngleOf(point) * Mathf.Rad2Deg) * Mathf.Deg2Rad;
     }
 
-    private static void AddCurve(List<Vector3> path, Vector3 firstHandle, Vector3 secondHandle, Vector3 end)
+    internal static void AddCurve(List<Vector3> path, Vector3 firstHandle, Vector3 secondHandle, Vector3 end)
     {
         Vector3 start = path[path.Count - 1];
         const int segments = 8;
@@ -153,7 +153,7 @@ internal static class SpiralBathhousePlumbing
         return material;
     }
 
-    private sealed class TubeMesh
+    internal sealed class TubeMesh
     {
         private readonly Transform parent;
         private readonly List<Vector3> vertices = new();

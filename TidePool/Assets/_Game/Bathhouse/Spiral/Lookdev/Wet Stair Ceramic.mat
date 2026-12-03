@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Wet Stair Ceramic
+  m_Shader: {fileID: 4800000, guid: ea7f01ee11c4e734d9416b49062f8e8a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _WET_SAMPLE_ON
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties:
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _WetSampleReflection:
+        m_Texture: {fileID: 8900000, guid: 993d82d05d0e2064ea717bf4210671b7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Smoothness: 0.47
+    - _TileSize: 0.22
+    - _WetSampleEnabled: 1
+    - _WetSampleReflectionStrength: 0.72
+    - _WetSampleStrength: 1
+    m_Colors:
+    - _BaseColor: {r: 0.80784315, g: 0.6117647, b: 0.69411767, a: 1}
+    - _JointColor: {r: 0.57254905, g: 0.43137255, b: 0.52156866, a: 1}
+    - _WetSampleHeight: {r: -0.19, g: 0.24, b: 0.11, a: 0.055}
+    - _WetSampleKey: {r: 1.3146867, g: 10.68, b: 4.4602804, a: 0.94}
+    - _WetSampleReflectionHDR: {r: 0.38005632, g: 1, b: 0, a: 0}
+    - _WetSampleSector: {r: 7.6556635, g: 1.7278757, b: 7.3599997, a: 1.0185915}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

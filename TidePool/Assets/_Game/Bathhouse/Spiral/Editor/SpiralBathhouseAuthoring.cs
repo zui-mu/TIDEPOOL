@@ -48,6 +48,7 @@ public static class SpiralBathhouseAuthoring
         SpiralBathhouseGeometry.Build(geometry, wall, floor, step, generated);
         AddEntry(geometry, floor, wall);
         InstallFixtures(geometry, AddShowers(), wall, step);
+        BathhouseWaterJetAuthoring.Apply(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();
@@ -80,6 +81,7 @@ public static class SpiralBathhouseAuthoring
         Destroy(geometry.Find("Indoor stair landing"));
 
         InstallFixtures(geometry, showers, wall, stair);
+        BathhouseWaterJetAuthoring.Apply(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();

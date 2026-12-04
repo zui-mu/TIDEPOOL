@@ -21,6 +21,7 @@ PlayerMovement 处理键盘移动、加减速、重力、实际碰撞位移与�
 - PlanarVelocity、VerticalSpeed、IsGrounded、HasMotionSample、HitCeiling 和 JumpLaunchSequence 描述实际运动及确认，不应由动画猜测输入代替。外部消费者应区分尚无运动样本与静止。
 - IPlayerJumpHandler 接受／取消请求、声明地面运动限制及是否允许实际起跳；QueueAnimatedJump 只接受已注册处理器的一次待执行请求。源帧和动作阶段由 [tidepool-jump](../../../../docs/superpowers/specs/2026-11-06-full-jump-sequence-design.md) 拥有。
 - TryLockMovement 使用单一非空 owner；同 owner 幂等，不能抢占其他 owner。锁定清理运动；ReleaseMovementLock 只能释放自己的锁。
+- [螺旋澡堂瞄准](../Bathhouse/Spiral/SPEC.md#站定瞄准喷水)使用独立的输入占用。拥有者只屏蔽运动输入，重力和胶囊碰撞仍更新，角色动画不进入搬运状态。
 - 当前 internal TryMoveWhileLocked 仅接受锁拥有者的有限目标世界高度，经 CharacterController 做竖直位移并返回碰撞标志；不是任意传送或公开的通用搬运服务。抓取使用方式见 tidepool-auto-grasp。
 - ResetMotion 清理待执行起跳、速度与样本，并发布 MotionReset。调用方若要传送，附属动态必须在最终位置重建，不能拿事件发出时的旧位置作为最终位置。
 

@@ -192,7 +192,7 @@ public sealed class GirlPlayerAnimation : MonoBehaviour, IPlayerJumpHandler
         if (!TryBind() || !movement.HasMotionSample) return;
         Vector3 velocity = movement.PlanarVelocity;
         float speed = velocity.magnitude;
-        if (speed > .08f)
+        if (!movement.IsMovementInputSuppressed && speed > .08f)
         {
             Quaternion target = Quaternion.LookRotation(velocity, Vector3.up);
             visualRoot.rotation = Quaternion.RotateTowards(visualRoot.rotation, target, turnSpeed * Time.deltaTime);
@@ -209,7 +209,7 @@ public sealed class GirlPlayerAnimation : MonoBehaviour, IPlayerJumpHandler
             return;
         }
         if (Time.deltaTime <= 0f) return;
-        UpdateDance(speed);
+        if (!movement.IsMovementInputSuppressed) UpdateDance(speed);
         switch (jumpPhase)
         {
             case JumpPhase.Idle:

@@ -4,7 +4,7 @@ type: module-design
 status: draft
 title: 井底澡堂
 parent: tidepool-game
-depends-on: [tidepool-player, tidepool-wall-eye]
+depends-on: [tidepool-player, tidepool-wall-eye, tidepool-girl]
 tags: [bathhouse, scene]
 ---
 
@@ -17,3 +17,14 @@ tags: [bathhouse, scene]
 - 两根并行主管沿墙连接各排花洒，短支管接到各淋浴位。花洒与管线保持在贴墙一侧。与踏板冲突的淋浴位整组省略，并按剩余淋浴位生成两路供水管。全场花洒无出水视觉表现。
 - 角色和相机沿用该场景的装配。可从首关进入，也可直接打开场景试玩。螺旋台阶的尽头是室内平台。
 - 对已有场景使用 `SpiralBathhouseAuthoring.ApplyFixturesBatch` 安装装饰和封顶。仅更新淋浴位与管线使用 `SpiralBathhouseAuthoring.ApplyDryShowersBatch`。完全重建使用 `SpiralBathhouseAuthoring.BuildBatch`，从泳池取角色和相机并解除泳池专用组件及水体引用，再保存本关及 `Bathhouse/Spiral/Generated` 中对应的生成资源。验证已保存场景使用 `SpiralBathhousePathCheck.Run`。
+
+## 站定瞄准喷水
+
+首版只在第二关第 52 级主眼附近安装一处站定瞄准区，目标为 `Eye Tear Chandelier/WallEye pendant 05`，一次喷出一段短水柱。枪模、弹药、伤害、连续射击与美术扩展留待后续。角色动作和骨骼职责见 [GirlV06](../../Characters/GirlV06/SPEC.md#澡堂站定瞄准与出水动作)。
+
+- 玩家已接地、速度稳定且位于指定踏步区域时，按 Q 进入瞄准。使用独立的玩家输入状态，屏蔽移动、冲刺和跳跃输入，保持 CharacterController 的重力与碰撞处理。Q 或 Esc 退出，Esc 优先关闭瞄准。退出、组件禁用、销毁和换关时释放由瞄准占用的输入、镜头和光标。设置界面占用输入时禁止开火。
+- 复用当前相机及避障，约 0.25 秒从漫游过渡到右肩后，FOV 从场景当前约 73° 收到约 43°。鼠标在有限角度内微调，准星固定在屏幕中心。具体机位、角度范围和响应按目标角色实拍调整。
+- 瞄准就绪后左键触发一次动作，在发力帧出水并播一次水声。中心射线确定瞄点，手前向该点取首个障碍，墙和台阶截住水柱。只有主眼专用 Collider 触发泪滴脱落与独立命中音效。喷水组件不写入眼球旋转，已有追视组件继续拥有该输出。发力前取消作废，射击期间连点丢弃，持键和 UI 点击不排队。
+- 通过正式场景检查站稳触发、原地退出、屏蔽移动与跳跃、墙边相机净空、命中、墙挡、落空、连点、发力前取消、重进场景及有设置面板时的 Esc 优先级。录制从正常漫游到瞄准、命中、退出与继续上楼的片段。追视、设置和质感样板分支各自按验收进度集成。
+
+对已保存场景单独安装使用 `BathhouseWaterJetAuthoring.ApplyBatch`。全场重建和装饰刷新都调用同一个安装入口重绑主眼与泪滴。共享设置合入时应在设置接管输入和光标之前处理瞄准的退出，并核对 Esc 优先级和出水、命中两路音效的总线路由。

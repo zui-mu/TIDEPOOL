@@ -1,0 +1,228 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+
+namespace TidePool.Bathhouse
+{
+    [DefaultExecutionOrder(-100)]
+    [DisallowMultipleComponent]
+    public sealed class BathhouseAimController : MonoBehaviour
+    {
+        public const string AimLayer = "Bathhouse Aim";
+        public const string ClipTimeParameter = "BathhouseShootingTime";
+        private static readonly int ClipTime = Animator.StringToHash(ClipTimeParameter);
+
+        [SerializeField] private PlayerMovement movement;
+        [SerializeField] private CharacterController capsule;
+        [SerializeField] private GirlPlayerAnimation girl;
+        [SerializeField] private CameraFollow cameraFollow;
+        [SerializeField] private BathhouseWaterJet jet;
+        [SerializeField] private Transform sightTarget;
+        [SerializeField] private BoxCollider aimArea;
+        [SerializeField] private GameObject hint;
+        [SerializeField] private GameObject reticle;
+        [SerializeField] private AnimationClip shooting;
+        [SerializeField, Min(0)] private int holdFrame = 4;
+        [SerializeField, Min(1)] private int emissionFrame = 12;
+        [SerializeField, Min(.01f)] private float transitionSeconds = .25f;
+        [SerializeField, Range(25, 80)] private float shoulderFov = 43;
+        [SerializeField] private Vector3 shoulderOffset = new(.68f, .04f, -.95f);
+        [SerializeField] private Vector2 turnLimits = new(24, 19);
+        [SerializeField, Min(0)] private float mouseSensitivity = .12f;
+        [SerializeField, Min(.01f)] private float standSeconds = .12f;
+
+        private enum AimState { Roaming, Raising, Ready, Shooting }
+        private AimState state;
+        private Camera view;
+        private int aimLayer;
+        private float stillTime, poseWeight, shotFrame;
+        private bool emitAfterAnimation, emitted, releasedClick;
+        private Vector2 lookOffset;
+        private Quaternion enteringFacing;
+        private CursorLockMode previousLock;
+        private bool previousCursorVisible;
+        private readonly List<RaycastResult> uiHits = new();
+
+        public bool IsAiming => state != AimState.Roaming;
+        public bool IsReady => state == AimState.Ready;
+
+        private void Awake()
+        {
+            if (!movement || !capsule || !girl || !girl.animator || !girl.visualRoot ||
+                !cameraFollow || !jet || !sightTarget || !aimArea || !shooting ||
+                !(view = cameraFollow.GetComponent<Camera>()) ||
+                (aimLayer = girl.animator.GetLayerIndex(AimLayer)) < 0 ||
+                holdFrame >= emissionFrame || emissionFrame >= shooting.length * shooting.frameRate)
+            {
+                Debug.LogError("Bathhouse aim is missing its scene or animation bindings.", this);
+                enabled = false;
+            }
+        }
+
+        private void Update()
+        {
+            if (!movement || !capsule || !girl || !girl.animator || !cameraFollow || !view ||
+                !sightTarget || !aimArea || !jet)
+            {
+                enabled = false;
+                return;
+            }
+
+            var keyboard = Keyboard.current;
+            var mouse = Mouse.current;
+            bool swap = keyboard?.qKey.wasPressedThisFrame == true;
+            bool exit = keyboard?.escapeKey.wasPressedThisFrame == true;
+            bool paused = Time.timeScale == 0;
+            bool canStand = !paused && movement.isActiveAndEnabled && !movement.IsMovementLocked &&
+                capsule.enabled && aimArea.enabled && movement.HasMotionSample && movement.IsGrounded &&
+                movement.PlanarVelocity.sqrMagnitude < .035f * .035f && ContainsFeet();
+            stillTime = canStand ? stillTime + Time.deltaTime : 0;
+            if (hint) hint.SetActive(!IsAiming && stillTime >= standSeconds);
+
+            if (!IsAiming)
+            {
+                if (swap && !exit && jet.isActiveAndEnabled && stillTime >= standSeconds && !PointerOverUi(mouse))
+                    Begin();
+                return;
+            }
+
+            // Handle cancellation before reading a click or crossing the committed animation frame.
+            if (swap || exit || paused || !canStand || !girl.animator.isActiveAndEnabled || !jet.isActiveAndEnabled ||
+                !movement.OwnsMovementInput(this) || !cameraFollow.OwnsShoulderView(this))
+            {
+                End();
+                return;
+            }
+
+            if (mouse != null)
+            {
+                Vector2 delta = mouse.delta.ReadValue() * mouseSensitivity;
+                lookOffset.x = Mathf.Clamp(lookOffset.x + delta.x, -turnLimits.x, turnLimits.x);
+                lookOffset.y = Mathf.Clamp(lookOffset.y - delta.y, -turnLimits.y, turnLimits.y);
+            }
+
+            float lastFrame = shooting.length * shooting.frameRate;
+            switch (state)
+            {
+                case AimState.Raising:
+                    poseWeight = Mathf.MoveTowards(poseWeight, 1f, Time.deltaTime / transitionSeconds);
+                    if (poseWeight >= 1f) state = AimState.Ready;
+                    break;
+                case AimState.Ready:
+                    if (mouse != null && releasedClick && mouse.leftButton.wasPressedThisFrame && !PointerOverUi(mouse))
+                    {
+                        state = AimState.Shooting;
+                        shotFrame = holdFrame;
+                        emitted = false;
+                    }
+                    break;
+                case AimState.Shooting:
+                    shotFrame = Mathf.Min(lastFrame, shotFrame + Time.deltaTime * shooting.frameRate);
+                    if (!emitted && shotFrame >= emissionFrame)
+                    {
+                        emitted = true;
+                        emitAfterAnimation = true;
+                    }
+                    if (shotFrame >= lastFrame && !emitAfterAnimation)
+                    {
+                        state = AimState.Ready;
+                        shotFrame = holdFrame;
+                    }
+                    break;
+            }
+            releasedClick = mouse != null && !mouse.leftButton.isPressed;
+            UpdateView();
+            float sampleFrame = emitAfterAnimation ? emissionFrame : shotFrame;
+            girl.animator.SetFloat(ClipTime, Mathf.Min(.9999f, sampleFrame / lastFrame));
+            girl.animator.SetLayerWeight(aimLayer, Mathf.SmoothStep(0f, 1f, poseWeight));
+        }
+
+        private bool ContainsFeet()
+        {
+            Vector3 feet = capsule.bounds.center;
+            feet.y = capsule.bounds.min.y + .06f;
+            return (aimArea.ClosestPoint(feet) - feet).sqrMagnitude < .000001f;
+        }
+
+        private void Begin()
+        {
+            if (!movement.TrySuppressMovementInput(this)) return;
+            if (!cameraFollow.TryBeginShoulderView(this, shoulderFov))
+            {
+                movement.ReleaseMovementInput(this);
+                return;
+            }
+            previousLock = Cursor.lockState;
+            previousCursorVisible = Cursor.visible;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            enteringFacing = girl.visualRoot.rotation;
+            lookOffset = Vector2.zero;
+            poseWeight = 0;
+            shotFrame = holdFrame;
+            releasedClick = false;
+            emitted = emitAfterAnimation = false;
+            state = AimState.Raising;
+            if (hint) hint.SetActive(false);
+            if (reticle) reticle.SetActive(true);
+            cameraFollow.ShoulderViewUpdated += EmitWater;
+            UpdateView();
+        }
+
+        private void UpdateView()
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(sightTarget.position - transform.position, Vector3.up);
+            Quaternion facing = Quaternion.LookRotation(forward);
+            float weight = Mathf.SmoothStep(0f, 1f, poseWeight);
+            Quaternion turned = facing * Quaternion.Euler(0, lookOffset.x, 0);
+            girl.visualRoot.rotation = Quaternion.Slerp(enteringFacing, turned, weight);
+            Vector3 focus = capsule.bounds.center;
+            focus.y = capsule.bounds.min.y + capsule.bounds.size.y * .84f;
+            cameraFollow.SetShoulderView(this, focus, turned * shoulderOffset, sightTarget.position, lookOffset, weight);
+        }
+
+        private bool PointerOverUi(Mouse mouse)
+        {
+            var system = EventSystem.current;
+            if (!system) return false;
+            Vector2 position = IsAiming ? (Vector2)view.pixelRect.center : mouse?.position.ReadValue() ?? Vector2.zero;
+            system.RaycastAll(new PointerEventData(system) { position = position }, uiHits);
+            return uiHits.Exists(hit => hit.module is UnityEngine.UI.GraphicRaycaster);
+        }
+
+        private void EmitWater()
+        {
+            if (!emitAfterAnimation || !movement.OwnsMovementInput(this)) return;
+            emitAfterAnimation = false;
+            jet.Fire(view.ViewportPointToRay(new Vector3(.5f, .5f)));
+        }
+
+        private void End()
+        {
+            if (!IsAiming) return;
+            state = AimState.Roaming;
+            stillTime = 0;
+            emitAfterAnimation = emitted = releasedClick = false;
+            if (movement) movement.ReleaseMovementInput(this);
+            if (cameraFollow)
+            {
+                cameraFollow.ShoulderViewUpdated -= EmitWater;
+                cameraFollow.EndShoulderView(this);
+            }
+            if (girl && girl.animator) girl.animator.SetLayerWeight(aimLayer, 0f);
+            if (reticle) reticle.SetActive(false);
+            if (Cursor.lockState == CursorLockMode.Locked)
+            {
+                Cursor.lockState = previousLock;
+                Cursor.visible = previousCursorVisible;
+            }
+        }
+
+        private void OnDisable()
+        {
+            End();
+            if (hint) hint.SetActive(false);
+        }
+    }
+}

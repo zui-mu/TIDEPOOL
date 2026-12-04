@@ -28,9 +28,49 @@ public class CameraFollow : MonoBehaviour
     private ShadowCastingMode[] originalShadowModes;
     private bool hidden;
     private bool initialized;
+    private Object aimOwner;
+    private Vector3 aimFocus, aimOffset, aimPoint;
+    private Vector2 aimAngles;
+    private float aimWeight, roamFov, shoulderFov;
     public bool IsObstructed {get;private set;}
     public float ResolvedDistance => currentDistance;
     public float CollisionRadius {get;private set;}
+    public event System.Action ShoulderViewUpdated;
+    public bool OwnsShoulderView(Object owner) => owner && aimOwner == owner;
+
+    public bool TryBeginShoulderView(Object owner, float fieldOfView)
+    {
+        InitializeView();
+        if (!owner || !isActiveAndEnabled || !viewCamera || (aimOwner && aimOwner != owner)) return false;
+        if (aimOwner == owner) return true;
+        aimOwner = owner;
+        roamFov = viewCamera.fieldOfView;
+        shoulderFov = fieldOfView;
+        aimWeight = 0f;
+        return true;
+    }
+
+    public void SetShoulderView(Object owner, Vector3 focus, Vector3 offset, Vector3 point, Vector2 angles, float weight)
+    {
+        if (!OwnsShoulderView(owner)) return;
+        aimFocus = focus;
+        aimOffset = offset;
+        aimPoint = point;
+        aimAngles = angles;
+        aimWeight = Mathf.Clamp01(weight);
+    }
+
+    public void EndShoulderView(Object owner)
+    {
+        if (OwnsShoulderView(owner)) RestoreShoulderView();
+    }
+
+    private void RestoreShoulderView()
+    {
+        if (viewCamera) viewCamera.fieldOfView = roamFov;
+        aimOwner = null;
+        aimWeight = 0f;
+    }
 
     private void Start() => InitializeView();
 
@@ -68,12 +108,12 @@ public class CameraFollow : MonoBehaviour
     {
         if(!target)return;
         var mouse=Mouse.current;
-        if(mouse!=null && mouse.rightButton.isPressed)
+        if(!aimOwner && mouse!=null && mouse.rightButton.isPressed)
         {
             Vector2 delta=mouse.delta.ReadValue();yaw+=delta.x*mouseSensitivity;
             pitch=Mathf.Clamp(pitch-delta.y*mouseSensitivity,minPitch,maxPitch);
         }
-        if (enableScrollZoom && mouse != null)
+        if (!aimOwner && enableScrollZoom && mouse != null)
         {
             float scroll = mouse.scroll.ReadValue().y;
             if (scroll != 0f)
@@ -86,6 +126,7 @@ public class CameraFollow : MonoBehaviour
             }
         }
 
+        if (aimOwner) viewCamera.fieldOfView = Mathf.Lerp(roamFov, shoulderFov, aimWeight);
         Vector3 focus=target.position+Vector3.up*lookHeight;
         Quaternion rotation=Quaternion.Euler(pitch,yaw,0);
         Vector3 direction=rotation*Vector3.back;
@@ -97,8 +138,31 @@ public class CameraFollow : MonoBehaviour
         if(safeDistance<currentDistance){currentDistance=safeDistance;recoveryVelocity=0;}
         else currentDistance=Mathf.SmoothDamp(currentDistance,Mathf.Min(requestedDistance,safeDistance),ref recoveryVelocity,recoveryTime);
         currentDistance=Mathf.Min(currentDistance,safeDistance);
-        transform.SetPositionAndRotation(focus+direction*currentDistance,rotation);
-        SetHidden(currentDistance<1.05f);
+        Vector3 position = focus + direction * currentDistance;
+        if (aimOwner)
+        {
+            Vector3 anchor = Vector3.Lerp(focus, aimFocus, aimWeight);
+            Vector3 requested = Vector3.Lerp(position, aimFocus + aimOffset, aimWeight) - anchor;
+            float length = requested.magnitude;
+            position = anchor;
+            if (length > .001f)
+            {
+                Vector3 cast = requested / length;
+                float clear = FindSafeDistance(anchor, cast, length);
+                IsObstructed = clear < length - .01f;
+                position += cast * clear;
+            }
+            Vector3 look = aimPoint - position;
+            if (look.sqrMagnitude > .001f)
+            {
+                Vector3 angles = Quaternion.LookRotation(look).eulerAngles;
+                var shoulder = Quaternion.Euler(angles.x + aimAngles.y, angles.y + aimAngles.x, 0);
+                rotation = Quaternion.Slerp(rotation, shoulder, aimWeight);
+            }
+        }
+        transform.SetPositionAndRotation(position, rotation);
+        SetHidden(!aimOwner && currentDistance<1.05f);
+        if (aimOwner) ShoulderViewUpdated?.Invoke();
     }
 
     private float FindSafeDistance(Vector3 focus, Vector3 direction, float castDistance)
@@ -131,5 +195,9 @@ public class CameraFollow : MonoBehaviour
         for(int i=0;i<targetRenderers.Length;i++)
             if(targetRenderers[i])targetRenderers[i].shadowCastingMode=value?ShadowCastingMode.ShadowsOnly:originalShadowModes[i];
     }
-    private void OnDisable(){SetHidden(false);}
+    private void OnDisable()
+    {
+        if (aimOwner) RestoreShoulderView();
+        SetHidden(false);
+    }
 }

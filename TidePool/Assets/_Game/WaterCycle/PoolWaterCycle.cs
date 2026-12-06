@@ -52,7 +52,9 @@ public sealed class PoolWaterCycle : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
-            if (allowResetKey && keyboard.rKey.wasPressedThisFrame) ResetSequence(true);
+            if (allowResetKey && keyboard.rKey.wasPressedThisFrame &&
+                (!player || !player.TryGetComponent(out PlayerMovement movement) || !movement.IsMovementLocked))
+                ResetSequence(true);
             if (keyboard.eKey.wasPressedThisFrame && PlayerInRange()) TryInteract();
         }
         Advance(Time.deltaTime);
@@ -125,12 +127,12 @@ public sealed class PoolWaterCycle : MonoBehaviour
         if (resetPlayer && player)
         {
             var movement = player.GetComponent<PlayerMovement>();
-            if (movement) movement.ResetMotion();
             CharacterController cc = player.GetComponent<CharacterController>();
             bool wasEnabled = cc && cc.enabled;
             if (cc) cc.enabled = false;
             player.SetPositionAndRotation(spawnPosition, spawnRotation);
             if (cc) cc.enabled = wasEnabled;
+            if (movement) movement.ResetMotion();
         }
     }
     void OnGUI()

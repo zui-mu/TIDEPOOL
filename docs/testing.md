@@ -69,6 +69,8 @@ mkdir -p TidePool/Logs
 
 巨手同步检查也可由 `-executeMethod TidePool.GiantHand.Editor.GiantHandMathChecks.Run` 调用；该方法只抛断言／写日志，没有同类 Play 完成退出协议，自动化调用需单独检查日志和退出行为，不能混用上述测试的通过判据。
 
+`TidePool.GiantHand.Editor.GiantHandGrabFeedbackCheck.RunBatch` 打开正式泳池场景并自行退出。检查已保存的抓取节奏、抓中音效绑定，以及场景内单爪触碰、搬运暂停、伤害去重、致命抓取动作和入口重生。`GiantHandGrabFeedbackAuthoring.ApplyBatch` 是场景绑定入口，会保存场景，回归使用 `RunBatch`。
+
 ## 主菜单与账号
 
 在编辑器和 Windows 独立包分别从主菜单进入。用课程测试账号完成注册、重复注册和密码错误检查，再从独立账号管理入口验证查询、改昵称和删号。临时断开数据库以验证错误提示和重试。普通登录成功后确认退水和镜头运动结束时进入可操作的第三人称状态。确认构建列表顺序并实跑上文的泳池到井底澡堂检查。请用专用测试库，保留退出状态和证据。连接器测试、完整视觉和跨关设置验收按[主菜单规范](../TidePool/Assets/_Game/MainMenu/SPEC.md)与[账号规范](../TidePool/Assets/_Game/Accounts/SPEC.md)记录。

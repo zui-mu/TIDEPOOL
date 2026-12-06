@@ -14,7 +14,7 @@ tags: [water, interaction]
 
 PoolWaterCycle 拥有场景的水位流程，不重写外部水包的波浪模拟。当前状态为 Pool → Draining → Empty → Filling → Flooded：靠近控制点按 E 开始排水；Empty 后拾取信件触发回水／上涨，不是再按一次 E 切换。
 
-此状态机来自源码核对；更广的叙事含义和与巨手的玩法联动未在本轮另行定案，不从场景效果推断新产品意图。
+巨手造成的致命抓取在释放角色后复用同一个关卡重置。水位、信件和下渗效果恢复初始，玩家回首次进入泳池的位置与朝向；血量和受击反馈由[巨手玩法](../../../../docs/superpowers/specs/2026-11-02-gianthand-layered-ik-design.md#抓取编排与玩家边界)拥有。
 
 ## 对外表面与边界
 

@@ -158,6 +158,7 @@ public static class SpiralBathhouseAuthoring
 
         FitDryShowers(showers);
         SpiralBathhouseChandelier.Build(new GameObject("Eye Tear Chandelier").transform, Generated);
+        SpiralEyeGazeAuthoring.Install(geometry.gameObject.scene);
         SetLighting();
     }
 

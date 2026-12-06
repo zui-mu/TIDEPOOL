@@ -112,9 +112,7 @@ public static class BathhouseWaterJetAuthoring
         label.alignment = TextAnchor.MiddleCenter;
         label.raycastTarget = false;
         var reticle = Child(hud, "Center reticle", true);
-        Place(reticle, new Vector2(10, 10), Vector2.zero);
-        DrawMark(reticle, "Horizontal", new Vector2(12, 2));
-        DrawMark(reticle, "Vertical", new Vector2(2, 12));
+        ConfigureReticle((RectTransform)reticle);
         hint.gameObject.SetActive(false);
         reticle.gameObject.SetActive(false);
 
@@ -123,6 +121,39 @@ public static class BathhouseWaterJetAuthoring
             ("girl", girl), ("cameraFollow", camera), ("jet", jet), ("sightTarget", target), ("aimArea", box),
             ("stairSurface", treads), ("hint", hint.gameObject), ("reticle", reticle.gameObject), ("shooting", clip));
         EditorSceneManager.MarkSceneDirty(scene);
+    }
+
+    internal static void ApplyPresentation(Scene scene)
+    {
+        var group = scene.GetRootGameObjects().Single(root => root.name == Group).transform;
+        var reticle = (RectTransform)group.Find("Aim HUD/Center reticle");
+        var line = group.Find("Short water jet").GetComponent<LineRenderer>();
+        ConfigureReticle(reticle);
+        line.sharedMaterial = WaterMaterial();
+        EditorSceneManager.MarkSceneDirty(scene);
+    }
+
+    private static void ConfigureReticle(RectTransform reticle)
+    {
+        reticle.anchorMin = Vector2.zero;
+        reticle.anchorMax = Vector2.one;
+        reticle.offsetMin = reticle.offsetMax = Vector2.zero;
+        DrawMark(reticle, "Horizontal", new Vector2(12, 2));
+        DrawMark(reticle, "Vertical", new Vector2(2, 12));
+        var exitNotice = (RectTransform)Child(reticle, "Aim exit hint", true);
+        exitNotice.anchorMin = exitNotice.anchorMax = new Vector2(.5f, 0);
+        exitNotice.sizeDelta = new Vector2(220f, 24f);
+        exitNotice.anchoredPosition = new Vector2(0, 72f);
+        var exitLabel = Ensure<Text>(exitNotice.gameObject);
+        exitLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        exitLabel.fontSize = 17;
+        exitLabel.text = "Esc to exit aim";
+        exitLabel.alignment = TextAnchor.MiddleCenter;
+        exitLabel.color = new Color(.94f, .96f, .98f, .84f);
+        exitLabel.raycastTarget = false;
+        var shadow = Ensure<Shadow>(exitNotice.gameObject);
+        shadow.effectColor = new Color(.10f, .07f, .09f, .72f);
+        shadow.effectDistance = new Vector2(0, -1);
     }
 
     private static AnimatorController Controller(AnimationClip clip)
@@ -183,11 +214,17 @@ public static class BathhouseWaterJetAuthoring
     private static Material WaterMaterial()
     {
         string path = Generated + "Short water stream.mat";
+        var shader = Shader.Find("TidePool/Bathhouse/Water Jet");
+        if (!shader) throw new InvalidOperationException("The bathhouse water jet shader is missing.");
         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (material) return material;
-        material = new Material(Shader.Find("TidePool/Bathhouse/Tear Light")) { name = "Short water stream" };
-        material.SetColor("_GlowColor", new Color(.34f, 1.45f, 2.2f, 1));
-        AssetDatabase.CreateAsset(material, path);
+        if (!material)
+        {
+            material = new Material(shader) { name = "Short water stream" };
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.shader = shader;
+        material.SetColor("_WaterColor", new Color(.96f, .98f, 1f, .56f));
+        EditorUtility.SetDirty(material);
         return material;
     }
 

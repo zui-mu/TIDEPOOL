@@ -50,7 +50,7 @@ namespace TidePool.Settings
         public bool IsOpen => modalHost == this;
         public static bool BlocksGameplayInput => modalHost != null || Time.frameCount <= blockThroughFrame;
         public static bool HandlesLetterEscape(Scene scene) =>
-            scene.path == PoolScene && FindInScene<SettingsHost>(scene) is { isActiveAndEnabled: true };
+            FindInScene<SettingsHost>(scene) is { isActiveAndEnabled: true } host && host.letter;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetInputState()
@@ -84,7 +84,10 @@ namespace TidePool.Settings
         private void Start()
         {
             if (!loginMenu && !pool)
+            {
                 bathhouseAim = FindInScene<BathhouseAimController>(gameObject.scene);
+                letter = FindInScene<PoolLetterPickup>(gameObject.scene);
+            }
             settings = GameSettingsRuntime.Instance;
             UpdateEntry();
         }

@@ -9,15 +9,37 @@ public sealed class PoolLetterPickup : MonoBehaviour
     public float pickupDistance = 2.1f;
     [TextArea(6,14)] public string letterText = "你还记得吗？\n\n你们说，只是没有人愿意和我一组。\n你们说，站在那里又不会怎么样。\n\n我所经历过的，这一次轮到你了。\n\n好好享受。";
     [SerializeField] private bool shortItalicNote;
+    [SerializeField] private PlayerMovement standalonePlayer;
     public bool PickedUp { get; private set; }
     public bool IsReading { get; private set; }
-    public bool IsRevealed => cycle && cycle.CurrentPhase == PoolWaterCycle.Phase.Empty && !PickedUp;
-    public bool IsInRange => cycle && cycle.player && Vector3.Distance(cycle.player.position, transform.position + Vector3.up * .8f) < pickupDistance;
+    public bool IsRevealed => !PickedUp && (cycle ? cycle.CurrentPhase == PoolWaterCycle.Phase.Empty : standalonePlayer != null);
+    public bool IsInRange
+    {
+        get
+        {
+            Transform player = Reader;
+            return player && Vector3.Distance(player.position, transform.position + Vector3.up * .8f) < pickupDistance;
+        }
+    }
+    private Transform Reader => cycle ? cycle.player : standalonePlayer ? standalonePlayer.transform : null;
     PlayerMovement movement;
     CameraFollow follow;
     bool movementWasEnabled, followWasEnabled;
     Font letterFont;
     GUIStyle body, title, hint;
+
+    public void ConfigureStandalone(PlayerMovement player, GameObject envelope, Light glint, string text)
+    {
+        cycle = null;
+        standalonePlayer = player;
+        envelopeVisual = envelope;
+        revealLight = glint;
+        letterText = text;
+        shortItalicNote = true;
+        if (envelopeVisual) envelopeVisual.SetActive(true);
+        if (revealLight) revealLight.enabled = true;
+    }
+
     void Update()
     {
         if(envelopeVisual) envelopeVisual.SetActive(IsRevealed);
@@ -37,11 +59,11 @@ public sealed class PoolLetterPickup : MonoBehaviour
     }
     public bool TryPickUp()
     {
-        if(!IsRevealed || !IsInRange || !cycle.BeginFloodFromLetter()) return false;
+        if(!IsRevealed || !IsInRange || (cycle && !cycle.BeginFloodFromLetter())) return false;
         PickedUp=true; IsReading=true;
         if(envelopeVisual) envelopeVisual.SetActive(false);
         if(revealLight) revealLight.enabled=false;
-        movement=cycle.player.GetComponent<PlayerMovement>(); follow=Camera.main ? Camera.main.GetComponent<CameraFollow>() : null;
+        movement=Reader.GetComponent<PlayerMovement>(); follow=Camera.main ? Camera.main.GetComponent<CameraFollow>() : null;
         movementWasEnabled=movement && movement.enabled; followWasEnabled=follow && follow.enabled;
         if(movement) movement.enabled=false;
         if(follow) follow.enabled=false;
@@ -79,7 +101,7 @@ public sealed class PoolLetterPickup : MonoBehaviour
     }
     void OnGUI()
     {
-        if(!IsReading && !(IsRevealed && IsInRange))return;
+        if(!IsReading && !(IsRevealed && IsInRange && !TidePool.Settings.SettingsHost.BlocksGameplayInput))return;
         EnsureStyles();
         if(!IsReading)
         {
@@ -87,7 +109,7 @@ public sealed class PoolLetterPickup : MonoBehaviour
             Rect hintBox = new Rect((Screen.width - hintWidth) / 2f, Screen.height - 170, hintWidth, 58f);
             GUI.Box(hintBox, GUIContent.none);
             GUI.Label(new Rect(hintBox.x + 12f, hintBox.y, hintBox.width - 24f, hintBox.height),
-                "[E] Pick up the letter at the bottom of the pool", hint);
+                cycle ? "[E] Pick up the letter at the bottom of the pool" : "[E] Pick up the letter", hint);
             return;
         }
         // The letter leaves a margin of the live scene visible. Water never pauses behind it.

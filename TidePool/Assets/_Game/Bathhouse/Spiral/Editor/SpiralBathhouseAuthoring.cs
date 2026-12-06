@@ -49,6 +49,7 @@ public static class SpiralBathhouseAuthoring
         AddEntry(geometry, floor, wall);
         InstallFixtures(geometry, AddShowers(), wall, step);
         BathhouseWaterJetAuthoring.Apply(scene);
+        SpiralBathhouseLetterAuthoring.Install(scene);
         GameSettingsAuthoring.Install(scene);
         SpiralBathhouseSteamAuthoring.Apply(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -84,6 +85,7 @@ public static class SpiralBathhouseAuthoring
 
         InstallFixtures(geometry, showers, wall, stair);
         BathhouseWaterJetAuthoring.Apply(scene);
+        SpiralBathhouseLetterAuthoring.Install(scene);
         GameSettingsAuthoring.Install(scene);
         SpiralBathhouseSteamAuthoring.Apply(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -124,6 +126,24 @@ public static class SpiralBathhouseAuthoring
         Vector3 view = station.position + station.forward * 2.65f + station.right * .62f + Vector3.up * 1.56f;
         Capture(Camera.main, output + "/pipe-joins.png", view, station.position + Vector3.up * 1.47f, 69f);
         Debug.Log("SPIRAL BATHHOUSE TREAD SHOOTING SAVED");
+    }
+
+    public static void ApplyEntryLetterAndAimPresentationBatch()
+    {
+        if (!Application.isBatchMode)
+            throw new InvalidOperationException("Install the entrance letter and aim presentation in a batch editor.");
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var letter = SpiralBathhouseLetterAuthoring.Install(scene);
+        BathhouseWaterJetAuthoring.ApplyPresentation(scene);
+        if (!EditorSceneManager.SaveScene(scene))
+            throw new InvalidOperationException("Could not save " + ScenePath);
+        AssetDatabase.SaveAssets();
+        string output = "Logs/SpiralBathhouse/EntryLetter";
+        Directory.CreateDirectory(output);
+        Vector3 center = letter.transform.position;
+        Capture(Camera.main, output + "/entrance-letter.png",
+            center + new Vector3(.59f, .64f, -1.13f), center, 53f);
+        Debug.Log("SPIRAL BATHHOUSE ENTRANCE LETTER AND AIM PRESENTATION SAVED");
     }
 
     public static void ApplyDryShowersBatch()

@@ -22,6 +22,8 @@ TryInteract、BeginFloodFromLetter、ResetSequence 和 CurrentPhase／Elapsed／
 
 PoolLetterPickup 处理拾取、阅读和临时暂停玩家／相机，关闭时恢复原 enabled 状态；阅读时水位仍推进。重置先清玩家运动再复位出生位置；与抓取锁或阅读暂停交错时不能假定所有恢复已验证。
 
+[澡堂入口信件](../Bathhouse/Spiral/SPEC.md#入口信件)复用信封和阅读版式，通过本关角色引用触发独立的拾取与阅读。
+
 CeilingSeepage 按流程产生滴水并调用水包 AddRipple；FloodSurfaceState、FloodAtmosphere 负责湿润与氛围表现，不决定抓取成功或移动算法。DryRegionCameraGuard 在普通相机后处理干区相机位置及显隐。
 
 ## 参数与验证限制

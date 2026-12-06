@@ -179,10 +179,24 @@ public static class BathhouseWaterJetCheck
             for (int i = 0; i < 14; i++) yield return null;
             Require(aim.IsReady && Vector3.Angle(camera.transform.forward, approachHeading) < 12f,
                 "A planted player outside stair 52 can aim along the current view.");
+            using var aimBinding = new SerializedObject(aim);
+            var reticle = (GameObject)aimBinding.FindProperty("reticle").objectReferenceValue;
+            var exitNotice = reticle.GetComponentsInChildren<Text>(true).SingleOrDefault(label => label.text == "Esc to exit aim");
+            Require(exitNotice && exitNotice.isActiveAndEnabled && !exitNotice.raycastTarget &&
+                exitNotice.rectTransform.anchorMin.y == 0f, "Aim shows small, non-interactive Escape guidance below the reticle.");
+            using var jetBinding = new SerializedObject(jet);
+            var waterLine = (LineRenderer)jetBinding.FindProperty("stream").objectReferenceValue;
+            Material water = waterLine.sharedMaterial;
+            Require(water.renderQueue == (int)UnityEngine.Rendering.RenderQueue.Transparent && water.HasProperty("_WaterColor"),
+                "The short water stream uses the transparent rendering pass.");
+            Color tint = water.GetColor("_WaterColor");
+            Require(tint.a > .25f && tint.a < .85f && tint.r > .85f && tint.g > .85f && tint.b > .85f &&
+                Mathf.Abs(tint.r - tint.b) < .12f, "The water stream is sufficiently visible and nearly white.");
             Press(Key.Escape);
             yield return null;
             Press();
             yield return null;
+            Require(!exitNotice.gameObject.activeInHierarchy, "The Escape hint hides when aiming ends.");
             if (Environment.GetCommandLineArgs().Contains("-bathhouse-record")) BeginRecording();
             Vector3 approach = player.transform.position;
             Press(Key.W);
@@ -219,14 +233,27 @@ public static class BathhouseWaterJetCheck
                 yield return null;
             }
             float lowestTear = hangingY;
+            bool capturedStream = false;
             for (int i = 0; i < 42; i++)
             {
                 lowestTear = Mathf.Min(lowestTear, tear.position.y);
+                if (!capturedStream && waterLine.enabled &&
+                    Vector3.Distance(waterLine.GetPosition(0), waterLine.GetPosition(1)) > .6f)
+                {
+                    string directory = "Logs/SpiralBathhouse/EntryLetter";
+                    Directory.CreateDirectory(directory);
+                    Canvas.ForceUpdateCanvases();
+                    var viewPosition = camera.transform.position;
+                    SpiralBathhouseAuthoring.Capture(camera, Path.Combine(directory, "aim-water.png"),
+                        viewPosition, viewPosition + camera.transform.forward, camera.fieldOfView);
+                    capturedStream = true;
+                }
                 yield return null;
             }
             Require(jet.ShotsFired == 1 && jet.TargetHits == 1,
                 $"Rapid clicks create one main-eye hit. Shots={jet.ShotsFired}, hits={jet.TargetHits}, impact={jet.LastImpact?.name}.");
             Require(hangingY - lowestTear > .6f, "The intended tear drops independently of the globe.");
+            Require(capturedStream, "An actual frame contains the aimed water stream.");
             Press(Key.Escape);
             yield return null;
             Press();

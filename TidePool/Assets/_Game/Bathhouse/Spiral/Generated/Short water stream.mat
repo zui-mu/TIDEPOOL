@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Short water stream
-  m_Shader: {fileID: 4800000, guid: 0055ce073e6086243bc8ac2001085005, type: 3}
+  m_Shader: {fileID: 4800000, guid: 0d1784ea58a3c594587fa96fced74de8, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -26,6 +26,6 @@ Material:
     m_Ints: []
     m_Floats: []
     m_Colors:
-    - _GlowColor: {r: 0.34, g: 1.45, b: 2.2, a: 1}
+    - _WaterColor: {r: 0.96, g: 0.98, b: 1, a: 0.56}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

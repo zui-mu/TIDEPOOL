@@ -141,6 +141,10 @@ public static class GameSettingsFlowCheck
                     Require(cycle && cycle.player && cycle.letter, "The deep pool provides its water and letter references.");
                     foreach (object frame in ReadAndCloseLetter(cycle, host, keyboard)) yield return frame;
                 }
+                else
+                {
+                    foreach (object frame in ReadBathhouseLetter(gameplay, host, keyboard)) yield return frame;
+                }
 
                 foreach (object frame in ExercisePause(gameplay, host, cycle, keyboard, mouse)) yield return frame;
 
@@ -276,6 +280,62 @@ public static class GameSettingsFlowCheck
         Require(IsOpen(host), "The next Escape opens settings.");
         Invoke(host, "Close");
         yield return null;
+    }
+
+    private static IEnumerable ReadBathhouseLetter(Scene scene, Component host, Keyboard keyboard)
+    {
+        var letter = FindIn<PoolLetterPickup>(scene);
+        Require(letter && !letter.cycle && letter.envelopeVisual && letter.envelopeVisual.activeInHierarchy &&
+            letter.letterText == "Please let me cry." && letter.IsRevealed,
+            "The bathhouse has a visible, independent entrance letter with the approved line.");
+        using var reader = new SerializedObject(letter);
+        Require(reader.FindProperty("shortItalicNote").boolValue &&
+            new Vector2(letter.transform.position.x, letter.transform.position.z).magnitude < .10f &&
+            letter.transform.position.y < .08f,
+            "The short letter uses the first pool's layout and sits at the center of the dry floor.");
+
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+        yield return null;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        yield return null;
+        Require(!letter.PickedUp, "The entrance letter cannot be picked up from across the floor.");
+
+        var movement = FindIn<PlayerMovement>(scene);
+        var body = movement.GetComponent<CharacterController>();
+        var follow = Camera.main.GetComponent<CameraFollow>();
+        Vector3 spawn = body.transform.position;
+        body.enabled = false;
+        body.transform.position = letter.transform.position + new Vector3(0f, body.height * .5f - body.center.y + .02f, -.8f);
+        body.enabled = true;
+        Physics.SyncTransforms();
+        float timeBefore = Time.timeScale;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+        yield return null;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        yield return null;
+        Require(letter.IsReading && letter.PickedUp && !letter.envelopeVisual.activeSelf &&
+            !movement.enabled && !follow.enabled && Time.timeScale == timeBefore && !Invoke<bool>(host, "TryOpen"),
+            "Picking up the bathhouse letter opens its page, owns movement and view, and keeps the scene running.");
+
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+        yield return null;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        yield return null;
+        Require(!letter.IsReading && !IsOpen(host) && movement.enabled && follow.enabled,
+            "The first Escape closes the bathhouse letter and restores movement and camera.");
+
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+        yield return null;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        yield return null;
+        Require(IsOpen(host), "The next Escape opens bathhouse settings.");
+        Invoke(host, "Close");
+        yield return null;
+        body.enabled = false;
+        body.transform.position = spawn;
+        body.enabled = true;
+        Physics.SyncTransforms();
+        Debug.Log("BATHHOUSE ENTRANCE LETTER PASS: independent pickup, approved text, and Escape priority.");
     }
 
     private static IEnumerable ExercisePause(Scene gameplay, Component host, PoolWaterCycle cycle, Keyboard keyboard, Mouse mouse)

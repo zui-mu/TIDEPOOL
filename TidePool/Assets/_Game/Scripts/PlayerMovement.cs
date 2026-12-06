@@ -28,6 +28,8 @@ public class PlayerMovement : MonoBehaviour
     private IPlayerJumpHandler jumpHandler;
     private bool animatedLaunchPending;
     private Object movementLockOwner;
+    private Object movementInputOwner;
+    private int inputReleasedFrame = -1;
     public Vector3 PlanarVelocity { get; private set; }
     public float VerticalSpeed { get; private set; }
     public bool IsGrounded { get; private set; }
@@ -36,6 +38,7 @@ public class PlayerMovement : MonoBehaviour
     public float JumpTakeoffSpeed => Mathf.Sqrt(Mathf.Max(0f, jumpHeight * -2f * gravity));
     public bool HasMotionSample { get; private set; }
     public bool IsMovementLocked => movementLockOwner;
+    public bool IsMovementInputSuppressed => movementInputOwner;
     public bool HitCeiling { get; private set; }
     public uint JumpLaunchSequence { get; private set; }
 
@@ -43,6 +46,8 @@ public class PlayerMovement : MonoBehaviour
     private void OnDisable()
     {
         movementLockOwner = null;
+        movementInputOwner = null;
+        inputReleasedFrame = -1;
         ResetMotion();
     }
 
@@ -63,6 +68,26 @@ public class PlayerMovement : MonoBehaviour
     }
 
     public bool IsMovementLockedBy(Object owner) => owner && movementLockOwner == owner;
+    public bool OwnsMovementInput(Object owner) => owner && movementInputOwner == owner;
+
+    public bool TrySuppressMovementInput(Object owner)
+    {
+        if (!owner || !isActiveAndEnabled || !controller.enabled || movementLockOwner ||
+            (movementInputOwner && movementInputOwner != owner)) return false;
+        if (movementInputOwner == owner) return true;
+        movementInputOwner = owner;
+        requestedVelocity = Vector3.zero;
+        animatedLaunchPending = false;
+        jumpHandler?.CancelJump();
+        return true;
+    }
+
+    public void ReleaseMovementInput(Object owner)
+    {
+        if (!OwnsMovementInput(owner)) return;
+        movementInputOwner = null;
+        inputReleasedFrame = Time.frameCount;
+    }
 
     internal bool TryMoveWhileLocked(Object owner, float targetWorldHeight, out CollisionFlags flags)
     {
@@ -100,7 +125,7 @@ public class PlayerMovement : MonoBehaviour
     }
     public bool QueueAnimatedJump(IPlayerJumpHandler handler)
     {
-        if (movementLockOwner || !ReferenceEquals(jumpHandler, handler) || !isActiveAndEnabled || !controller ||
+        if (movementLockOwner || movementInputOwner || !ReferenceEquals(jumpHandler, handler) || !isActiveAndEnabled || !controller ||
             !controller.enabled || !controller.isGrounded || animatedLaunchPending) return false;
         animatedLaunchPending = true;
         return true;
@@ -120,6 +145,7 @@ public class PlayerMovement : MonoBehaviour
     }
     private void Update()
     {
+        if (TidePool.Settings.SettingsHost.BlocksGameplayInput) return;
         if (movementLockOwner)
         {
             IsGrounded = controller.enabled && controller.isGrounded;
@@ -130,7 +156,7 @@ public class PlayerMovement : MonoBehaviour
         var keyboard = Keyboard.current;
         Vector2 input = Vector2.zero;
         bool sprint = false, jump = false;
-        if (keyboard != null)
+        if (!movementInputOwner && inputReleasedFrame != Time.frameCount && keyboard != null)
         {
             input.x = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
             input.y = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);

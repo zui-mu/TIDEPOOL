@@ -30,6 +30,9 @@ namespace AbstractOcclusion.WebGpuWater
     // so debug instrumentation stays isolated from the runtime body and is trivial to delete.
     public partial class WaterVolume : MonoBehaviour, ISerializationCallbackReceiver
     {
+        /// <summary>Optional owner-supplied gate for scene pointer and keyboard input.</summary>
+        public static System.Func<bool> SceneInputBlocked { get; set; }
+
         /// <summary>How WaterInteractable objects disturb the surface.</summary>
         public enum ObjectInteraction
         {

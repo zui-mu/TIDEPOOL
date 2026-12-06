@@ -18,9 +18,10 @@ tags: [architecture, governance]
 ## 系统边界
 
 - [tidepool-unity](TidePool/SPEC.md) 拥有 Unity 工程、依赖装配和导入边界；其内 [tidepool-game](TidePool/Assets/_Game/SPEC.md) 拥有第一方演示的场景绑定和模块间契约。
+- [tidepool-main-menu](TidePool/Assets/_Game/MainMenu/SPEC.md)组织启动 UI 与场景入口，经由[tidepool-accounts](TidePool/Assets/_Game/Accounts/SPEC.md)访问本机课程账号数据。
 - [tidepool-sources](sources/SPEC.md) 拥有原始资源、来源与许可证；其中 Jiggle 是真实本地 UPM 依赖，不是下载缓存。
 - [tidepool-water-package](TidePool/Packages/com.abstractocclusion.webgpuwater/SPEC.md) 拥有水模拟／渲染的包级边界；水位剧情不进入该包。
-- `Development/`、备份、`work/`、根 `Temp/` 的历史记录不构成运行时模块。开发产物的保留规则见 [协作指南](CONTRIBUTING.md)。空的数据库 schema 也不构成已实现的数据模块。
+- `Development/`、备份、`work/`、根 `Temp/` 的历史记录不构成运行时模块。开发产物的保留规则见 [协作指南](CONTRIBUTING.md)。
 
 ```mermaid
 flowchart LR

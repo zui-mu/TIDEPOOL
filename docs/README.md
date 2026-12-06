@@ -4,7 +4,7 @@
 
 设计事实源从 [目标与需求](../goal-and-requirements.md) 和 [系统架构](../architecture.md) 向下展开。`id` 是稳定身份，`parent` 是归属，`depends-on` 是真实依赖，`references` 是关联；仅带 `id`／`type` frontmatter 的文件是 Spec 节点。
 
-本轮 20 个节点均为 `draft`，等待用户整体审阅，不因访谈确认了个别决定就自动标为 active。架构决策／意图／契约先在所属 Spec 获得确认和更新，再实施；代码只作为核对证据。未决的角色位移驱动不由文档整理者代选。
+所有规范节点均为 `draft`，等待用户整体审阅，不因访谈确认了个别决定就自动标为 active。架构决策／意图／契约先在所属 Spec 获得确认和更新，再实施；代码只作为核对证据。未决的角色位移驱动不由文档整理者代选。
 
 ## Spec 树
 
@@ -22,7 +22,10 @@
           - [tidepool-gianthand-rig — 骨架适配与显示](../TidePool/Assets/_Game/GiantHand/Runtime/SPEC.md)
           - [tidepool-auto-grasp — 自动抓取与几何](../TidePool/Assets/_Game/GiantHand/AutoGrasp/SPEC.md)
         - [tidepool-water-cycle — 水位与信件](../TidePool/Assets/_Game/WaterCycle/SPEC.md)
+        - [tidepool-spiral-bathhouse — 井底澡堂](../TidePool/Assets/_Game/Bathhouse/Spiral/SPEC.md)
         - [tidepool-hall-presentation — 池厅灯光与渲染](../TidePool/Assets/_Game/MonumentHall/SPEC.md)
+        - [tidepool-main-menu — 主菜单与登录界面](../TidePool/Assets/_Game/MainMenu/SPEC.md)
+        - [tidepool-accounts — 本机课程账号与 MySQL](../TidePool/Assets/_Game/Accounts/SPEC.md)
         - [tidepool-wall-eye — 墙眼表现](../TidePool/Assets/_Game/WallEye/SPEC.md)
         - [tidepool-editor — 通用编辑器工具](../TidePool/Assets/_Game/Editor/SPEC.md)
       - [tidepool-water-package — WebGpuWater 嵌入包](../TidePool/Packages/com.abstractocclusion.webgpuwater/SPEC.md)

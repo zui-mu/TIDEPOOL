@@ -34,7 +34,6 @@ node scripts/ci/run-unity.mjs
 ## 巨手
 
 - `Tools > GiantHand > Run Math Checks`，入口 `TidePool.GiantHand.Editor.GiantHandMathChecks.Run`：FK、腕掌、目标、锁拥有权、等长圆弧及驱动的部分断言，结果在 Console。
-- `Tools > GiantHand > Open Arc Lab`：打开现有独立圆弧实验场景，观察目标／pole、实际骨链和误差；不是自动课程验收。
 - ArmLab 还需人工检查完整捏取、抬升、下降、释放，以及玩家走开、五指失败、碰撞阻挡、引用丢失、禁用／重置后的锁恢复。
 
 现数学检查不覆盖 CCD、完整网格净空、非等长、全周期异常或 1000 个随机样本。统一研究指标与对照要求由 tidepool-gianthand 管理。
@@ -64,9 +63,17 @@ mkdir -p TidePool/Logs
 
 替换 executeMethod 可运行 `GirlPlayerIntegrationTest.RunBatch` 或 `GirlJumpSequenceRegression.RunBatch`，日志也分别命名。这些方法自行管理退出码；如长时间无结果，检查日志，不无限重复启动多个编辑器。
 
-`BathhouseFlowCheck.RunBatch` 从第一关验证入口关闭和开放的水位阶段，并走入第二关。`BathhouseFlowCheck.RunDirectBatch` 单独打开第二关，检查角色、镜头、行走和房间碰撞。两者使用图形设备，完成后退出，并在 `TidePool/Logs/Bathhouse/` 保存第三人称游戏画面与室内全景。
+`BathhouseFlowCheck.RunBatch` 进入 Play，验证门洞在非涨水阶段保持关闭，并从首关拾信后实际走入 `Bathhouse_Spiral_03`。使用图形设备运行，测试完成后自行退出。
+
+`SpiralBathhousePathCheck.Run` 打开已保存的第二关，检查粉砖圆井的碰撞、台阶至顶端平台的路线、花洒与装饰。通过 `-executeMethod SpiralBathhousePathCheck.Run -quit` 调用。`BuildPreviewAndRun` 会重新生成并保存场景，验证已保存的版本使用 `Run`。
 
 巨手同步检查也可由 `-executeMethod TidePool.GiantHand.Editor.GiantHandMathChecks.Run` 调用；该方法只抛断言／写日志，没有同类 Play 完成退出协议，自动化调用需单独检查日志和退出行为，不能混用上述测试的通过判据。
+
+## 主菜单与账号
+
+在编辑器和 Windows 独立包分别从主菜单进入。用课程测试账号完成注册、重复注册和密码错误检查，再从独立账号管理入口验证查询、改昵称和删号。临时断开数据库以验证错误提示和重试。普通登录成功后确认退水和镜头运动结束时进入可操作的第三人称状态。确认构建列表顺序并实跑上文的泳池到井底澡堂检查。请用专用测试库，保留退出状态和证据。连接器测试、完整视觉和跨关设置验收按[主菜单规范](../TidePool/Assets/_Game/MainMenu/SPEC.md)与[账号规范](../TidePool/Assets/_Game/Accounts/SPEC.md)记录。
+
+本机账号库就绪后，指定版本的 Unity 执行 `-executeMethod MainMenuLoginCheck.RunBatch`，由回归自行退出。检查真实泳池预载、三维表单射线、暂定水位、账号流程、自动退水和同一场景与相机的控制权交接。此命令会在专用库写入并删除测试账号。
 
 ## 水包与水流程
 

@@ -22,9 +22,13 @@ TryInteract、BeginFloodFromLetter、ResetSequence 和 CurrentPhase／Elapsed／
 
 PoolLetterPickup 处理拾取、阅读和临时暂停玩家／相机，关闭时恢复原 enabled 状态；阅读时水位仍推进。重置先清玩家运动再复位出生位置；与抓取锁或阅读暂停交错时不能假定所有恢复已验证。
 
+[澡堂入口信件](../Bathhouse/Spiral/SPEC.md#入口信件)复用信封和阅读版式，通过本关角色引用触发独立的拾取与阅读。
+
 CeilingSeepage 按流程产生滴水并调用水包 AddRipple；FloodSurfaceState、FloodAtmosphere 负责湿润与氛围表现，不决定抓取成功或移动算法。DryRegionCameraGuard 在普通相机后处理干区相机位置及显隐。
 
 ## 参数与验证限制
+
+首关以菜单方式加载时，水位可由专属呈现入口定住并退回原开局，雨滴和氛围读取独立的呈现强度。该入口持有水面写入权，暂停正常水位推进和 E/R 操作，信件及门洞仍依据真实玩法状态。交接时用现有重置恢复开局，再释放输入。
 
 水位高度取自正式泳池的场景配置；验证使用该场景的水位目标值与时长。当前流程通过移动 waterFrame 改变水位。
 

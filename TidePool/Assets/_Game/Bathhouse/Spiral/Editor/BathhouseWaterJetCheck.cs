@@ -172,9 +172,15 @@ public static class BathhouseWaterJetCheck
             Require(UsesEffectsMixer(jet) && UsesEffectsMixer(reaction),
                 "The recorded water and impact sources both use the shared Effects mixer group.");
 
+            Vector3 approachHeading = camera.transform.forward;
             Press(Key.Q);
             yield return null;
-            Require(!aim.IsAiming, "Q outside of the assigned stair must be ignored.");
+            Press();
+            for (int i = 0; i < 14; i++) yield return null;
+            Require(aim.IsReady && Vector3.Angle(camera.transform.forward, approachHeading) < 12f,
+                "A planted player outside stair 52 can aim along the current view.");
+            Press(Key.Escape);
+            yield return null;
             Press();
             yield return null;
             if (Environment.GetCommandLineArgs().Contains("-bathhouse-record")) BeginRecording();
@@ -361,6 +367,9 @@ public static class BathhouseWaterJetCheck
             Require(reloaded && reloaded != player && !reloaded.GetComponent<BathhouseAimController>().IsAiming,
                 "Reloaded scene starts with a new, idle aim controller.");
             Require(Cursor.lockState == originalCursor, "Reload does not retain the aim cursor lock.");
+            Click(false);
+            var wholeStair = CheckShootingAlongStair(reloaded);
+            while (wholeStair.MoveNext()) yield return wholeStair.Current;
         }
         finally
         {
@@ -377,6 +386,58 @@ public static class BathhouseWaterJetCheck
             Time.captureDeltaTime = previousCapture;
             Time.timeScale = 1;
         }
+    }
+
+    private static IEnumerator CheckShootingAlongStair(PlayerMovement player)
+    {
+        var body = player.GetComponent<CharacterController>();
+        var aim = player.GetComponent<BathhouseAimController>();
+        var jet = player.GetComponent<BathhouseWaterJet>();
+        float top = SpiralBathhouseGeometry.TopY;
+        foreach (Vector3 boundary in new[] { new Vector3(0f, 0f, -5.8f),
+            SpiralBathhouseGeometry.Polar(6.15f, SpiralBathhouseGeometry.StepAngle(SpiralBathhouseGeometry.StepCount) + .22f, top) })
+        {
+            PlaceFeet(body, boundary);
+            for (int i = 0; i < 13; i++) yield return null;
+            Press(Key.Q);
+            yield return null;
+            Require(player.IsGrounded && !aim.IsAiming, $"A grounded player off the ramp cannot aim at {boundary:F2}.");
+            Press();
+            yield return null;
+        }
+
+        foreach (float tread in new[] { 1.5f, 26.5f, 85.5f, 137.5f })
+        {
+            PlaceFeet(body, StairPoint(tread));
+            for (int i = 0; i < 13; i++) yield return null;
+            Press(Key.Q);
+            yield return null;
+            Press();
+            for (int i = 0; i < 14; i++) yield return null;
+            Require(player.IsGrounded && aim.IsReady, $"The player can get ready to fire at tread {tread}.");
+            int before = jet.ShotsFired;
+            Click(true);
+            yield return null;
+            Click(false);
+            for (int i = 0; i < 30; i++) yield return null;
+            Require(jet.ShotsFired == before + 1, $"Left click emits once at tread {tread}.");
+            Press(Key.Q);
+            yield return null;
+            Require(!aim.IsAiming, $"Aim releases at tread {tread}.");
+            Press();
+            yield return null;
+        }
+        Debug.Log("BATHHOUSE TREAD SHOOTING PASS: low, middle and upper steps, dry floor and top platform boundaries.");
+    }
+
+    private static void PlaceFeet(CharacterController body, Vector3 ground)
+    {
+        float footOffset = body.height * .5f - body.center.y;
+        body.enabled = false;
+        body.transform.position = ground + Vector3.up * (footOffset + .04f);
+        body.enabled = true;
+        Physics.SyncTransforms();
+        body.Move(Vector3.down * .10f);
     }
 
     private static bool UsesEffectsMixer(Component component)

@@ -19,6 +19,7 @@ namespace TidePool.Bathhouse
         [SerializeField] private GirlPlayerAnimation girl;
         [SerializeField] private CameraFollow cameraFollow;
         [SerializeField] private BathhouseWaterJet jet;
+        [SerializeField] private MeshCollider stairSurface;
         [SerializeField] private Transform sightTarget;
         [SerializeField] private BoxCollider aimArea;
         [SerializeField] private GameObject hint;
@@ -40,7 +41,8 @@ namespace TidePool.Bathhouse
         private float stillTime, poseWeight, shotFrame;
         private bool emitAfterAnimation, emitted, releasedClick;
         private Vector2 lookOffset;
-        private Quaternion enteringFacing;
+        private Quaternion enteringFacing, aimFacing;
+        private Vector3 aimPoint;
         private CursorLockMode previousLock;
         private bool previousCursorVisible;
         private readonly List<RaycastResult> uiHits = new();
@@ -51,7 +53,7 @@ namespace TidePool.Bathhouse
         private void Awake()
         {
             if (!movement || !capsule || !girl || !girl.animator || !girl.visualRoot ||
-                !cameraFollow || !jet || !sightTarget || !aimArea || !shooting ||
+                !cameraFollow || !jet || (!stairSurface && (!aimArea || !sightTarget)) || !shooting ||
                 !(view = cameraFollow.GetComponent<Camera>()) ||
                 (aimLayer = girl.animator.GetLayerIndex(AimLayer)) < 0 ||
                 holdFrame >= emissionFrame || emissionFrame >= shooting.length * shooting.frameRate)
@@ -63,8 +65,7 @@ namespace TidePool.Bathhouse
 
         private void Update()
         {
-            if (!movement || !capsule || !girl || !girl.animator || !cameraFollow || !view ||
-                !sightTarget || !aimArea || !jet)
+            if (!movement || !capsule || !girl || !girl.animator || !cameraFollow || !view || !jet)
             {
                 enabled = false;
                 return;
@@ -76,8 +77,8 @@ namespace TidePool.Bathhouse
             bool exit = keyboard?.escapeKey.wasPressedThisFrame == true;
             bool inputBlocked = Time.timeScale == 0 || SettingsHost.BlocksGameplayInput;
             bool canStand = !inputBlocked && movement.isActiveAndEnabled && !movement.IsMovementLocked &&
-                capsule.enabled && aimArea.enabled && movement.HasMotionSample && movement.IsGrounded &&
-                movement.PlanarVelocity.sqrMagnitude < .035f * .035f && ContainsFeet();
+                capsule.enabled && movement.HasMotionSample && movement.IsGrounded &&
+                movement.PlanarVelocity.sqrMagnitude < .035f * .035f && IsOnStairs();
             stillTime = canStand ? stillTime + Time.deltaTime : 0;
             if (hint) hint.SetActive(!IsAiming && stillTime >= standSeconds);
 
@@ -139,8 +140,19 @@ namespace TidePool.Bathhouse
             girl.animator.SetLayerWeight(aimLayer, Mathf.SmoothStep(0f, 1f, poseWeight));
         }
 
-        private bool ContainsFeet()
+        private bool IsOnStairs()
         {
+            if (!stairSurface) return IsInMainEyeArea();
+            Bounds bounds = capsule.bounds;
+            Vector3 probe = bounds.center;
+            probe.y = bounds.min.y + .19f;
+            // The saved continuous stair mesh keeps the dry floor and the upper landing out of aim.
+            return stairSurface.enabled && stairSurface.Raycast(new Ray(probe, Vector3.down), out _, .41f);
+        }
+
+        private bool IsInMainEyeArea()
+        {
+            if (!aimArea || !aimArea.enabled) return false;
             Vector3 feet = capsule.bounds.center;
             feet.y = capsule.bounds.min.y + .06f;
             return (aimArea.ClosestPoint(feet) - feet).sqrMagnitude < .000001f;
@@ -159,6 +171,10 @@ namespace TidePool.Bathhouse
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             enteringFacing = girl.visualRoot.rotation;
+            Vector3 focus = ShoulderFocus();
+            aimPoint = sightTarget && IsInMainEyeArea() ? sightTarget.position : focus + view.transform.forward * 12f;
+            Vector3 forward = Vector3.ProjectOnPlane(aimPoint - focus, Vector3.up);
+            aimFacing = forward.sqrMagnitude > .0001f ? Quaternion.LookRotation(forward) : enteringFacing;
             lookOffset = Vector2.zero;
             poseWeight = 0;
             shotFrame = holdFrame;
@@ -173,14 +189,17 @@ namespace TidePool.Bathhouse
 
         private void UpdateView()
         {
-            Vector3 forward = Vector3.ProjectOnPlane(sightTarget.position - transform.position, Vector3.up);
-            Quaternion facing = Quaternion.LookRotation(forward);
             float weight = Mathf.SmoothStep(0f, 1f, poseWeight);
-            Quaternion turned = facing * Quaternion.Euler(0, lookOffset.x, 0);
+            Quaternion turned = aimFacing * Quaternion.Euler(0, lookOffset.x, 0);
             girl.visualRoot.rotation = Quaternion.Slerp(enteringFacing, turned, weight);
+            cameraFollow.SetShoulderView(this, ShoulderFocus(), turned * shoulderOffset, aimPoint, lookOffset, weight);
+        }
+
+        private Vector3 ShoulderFocus()
+        {
             Vector3 focus = capsule.bounds.center;
             focus.y = capsule.bounds.min.y + capsule.bounds.size.y * .84f;
-            cameraFollow.SetShoulderView(this, focus, turned * shoulderOffset, sightTarget.position, lookOffset, weight);
+            return focus;
         }
 
         private bool PointerOverUi(Mouse mouse)

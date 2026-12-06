@@ -105,6 +105,27 @@ public static class SpiralBathhouseAuthoring
         Debug.Log("SPIRAL BATHHOUSE WALK RESPONSES SAVED");
     }
 
+    public static void ApplyTreadShootingBatch()
+    {
+        if (!Application.isBatchMode)
+            throw new InvalidOperationException("Install tread shooting and pipe connections in a batch editor.");
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var showers = scene.GetRootGameObjects().Single(root => root.name == "Showers Along the Spiral").transform;
+        FitDryShowers(showers);
+        BathhouseWaterJetAuthoring.Apply(scene);
+        if (!EditorSceneManager.SaveScene(scene))
+            throw new InvalidOperationException("Could not save " + ScenePath);
+        AssetDatabase.SaveAssets();
+        string output = "Logs/SpiralBathhouse/TreadShooting";
+        Directory.CreateDirectory(output);
+        var station = showers.Cast<Transform>().Where(band => band.name.StartsWith("Ascent turn ", StringComparison.Ordinal))
+            .SelectMany(band => band.Cast<Transform>())
+            .OrderBy(item => Mathf.Abs(item.position.y - 50 * SpiralBathhouseGeometry.Rise)).First();
+        Vector3 view = station.position + station.forward * 2.65f + station.right * .62f + Vector3.up * 1.56f;
+        Capture(Camera.main, output + "/pipe-joins.png", view, station.position + Vector3.up * 1.47f, 69f);
+        Debug.Log("SPIRAL BATHHOUSE TREAD SHOOTING SAVED");
+    }
+
     public static void ApplyDryShowersBatch()
     {
         if (!Application.isBatchMode)

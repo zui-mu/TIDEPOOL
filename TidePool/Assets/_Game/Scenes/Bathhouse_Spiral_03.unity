@@ -15951,6 +15951,7 @@ MonoBehaviour:
   girl: {fileID: 1934700921}
   cameraFollow: {fileID: 330585548}
   jet: {fileID: 1934700925}
+  stairSurface: {fileID: 917645791}
   sightTarget: {fileID: 2099389744}
   aimArea: {fileID: 547390883}
   hint: {fileID: 341385434}

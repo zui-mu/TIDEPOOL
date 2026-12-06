@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -55,12 +56,14 @@ internal static class SpiralBathhousePlumbing
         float first = angles[0];
         float last = angles[angles.Count - 1];
         float height = stations[0].position.y;
-        AddSupply(stations, angles, first, last, height + .58f, risePerRadian, -.105f, true, hot, fittings);
-        AddSupply(stations, angles, first, last, height + .76f, risePerRadian, .105f, false, cold, fittings);
+        AddSupply(stations, angles, first, last, height + .58f, risePerRadian, "RedCap", true, hot, fittings);
+        AddSupply(stations, angles, first, last, height + .76f, risePerRadian, "BlueCap", false, cold, fittings);
+        foreach (Transform station in stations)
+            AddMeterReturn(station, fittings);
     }
 
     private static void AddSupply(List<Transform> stations, List<float> angles, float first, float last,
-        float startHeight, float slope, float inletX, bool bypassUpperMain, TubeMesh pipes, TubeMesh fittings)
+        float startHeight, float slope, string valveMarker, bool bypassUpperMain, TubeMesh pipes, TubeMesh fittings)
     {
         Vector3 OnMain(float angle) => SpiralBathhouseGeometry.Polar(SpiralBathhouseGeometry.Radius - MainWallGap,
             angle, startHeight + (angle - first) * slope);
@@ -78,15 +81,16 @@ internal static class SpiralBathhousePlumbing
         for (int index = 0; index < stations.Count; index++)
         {
             Transform station = stations[index];
-            // Mixing valve supply stubs in sources/Bathhouse/build_hardware.py, in station coordinates.
-            Vector3 inlet = station.TransformPoint(new Vector3(inletX, .945f, .035f));
+            // The imported model can mirror Blender's X axis. The cap identifies the actual valve port.
+            Vector3 marker = HardwareMarker(station, valveMarker).center;
+            Vector3 inlet = station.TransformPoint(new Vector3(marker.x, marker.y, .035f));
             float tap = AngleNear(inlet, angles[index]);
             Vector3 branchStart = OnMain(tap);
             var branch = new List<Vector3> { branchStart };
             if (bypassUpperMain)
             {
                 // The lower feed steps out far enough to rise past the upper main, then returns to its inlet.
-                Vector3 bypass = station.TransformPoint(new Vector3(inletX, .775f, .105f));
+                Vector3 bypass = station.TransformPoint(new Vector3(marker.x, marker.y - .17f, .105f));
                 AddCurve(branch, branchStart + Vector3.up * .055f, bypass - Vector3.up * .065f, bypass);
                 AddCurve(branch, bypass + Vector3.up * .070f, inlet - Vector3.up * .045f, inlet);
             }
@@ -96,6 +100,8 @@ internal static class SpiralBathhousePlumbing
                     inlet - Vector3.up * .055f + station.forward * .021f, inlet);
             }
             pipes.AddTube(branch, .0105f);
+            Vector3 joinAxis = (inlet - branch[^2]).normalized;
+            fittings.AddTube(new[] { inlet - joinAxis * .025f, inlet + joinAxis * .004f }, .016f);
             AddCollar(tap, .0045f, .023f);
 
             if (index == stations.Count - 1)
@@ -111,6 +117,39 @@ internal static class SpiralBathhousePlumbing
         {
             fittings.AddTube(new[] { OnMain(angle - halfWidth), OnMain(angle + halfWidth) }, radius);
         }
+    }
+
+    private static void AddMeterReturn(Transform station, TubeMesh fittings)
+    {
+        Bounds cap = HardwareMarker(station, "MeterCase");
+        Vector3 start = station.TransformPoint(new Vector3(cap.center.x, cap.max.y - .012f, cap.center.z));
+        Vector3 end = station.TransformPoint(new Vector3(cap.center.x, cap.max.y + .035f, -.035f));
+        var bend = new List<Vector3> { start };
+        AddCurve(bend, start + Vector3.up * .038f, end + station.forward * .042f, end);
+        fittings.AddTube(bend, .008f);
+        Vector3 flange = station.TransformPoint(new Vector3(cap.center.x, cap.max.y + .035f, -.014f));
+        fittings.AddTube(new[] { flange + station.forward * .010f, flange - station.forward * .010f }, .018f);
+    }
+
+    internal static Bounds HardwareMarker(Transform station, string name)
+    {
+        var hardware = station.Find("Hardware");
+        var mesh = hardware.GetComponent<MeshFilter>().sharedMesh;
+        var materials = hardware.GetComponent<MeshRenderer>().sharedMaterials;
+        int submesh = Array.FindIndex(materials, material => material && material.name == name);
+        if (submesh < 0)
+            throw new InvalidOperationException($"{station.name} has no hardware material marker {name}.");
+        var vertices = mesh.vertices;
+        var points = mesh.GetIndices(submesh).Select(index =>
+            station.InverseTransformPoint(hardware.TransformPoint(vertices[index]))).ToArray();
+        if (name == "MeterCase")
+        {
+            float end = points.Max(point => point.y);
+            points = points.Where(point => point.y > end - .012f).ToArray();
+        }
+        var bounds = new Bounds(points[0], Vector3.zero);
+        foreach (var point in points) bounds.Encapsulate(point);
+        return bounds;
     }
 
     private static float AngleOf(Vector3 point) => Mathf.Atan2(point.x, -point.z);

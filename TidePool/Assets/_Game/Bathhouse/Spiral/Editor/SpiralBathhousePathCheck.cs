@@ -79,6 +79,7 @@ public static class SpiralBathhousePathCheck
             "visible shower mains and fittings are saved");
         Require(plumbing.GetComponentsInChildren<Collider>().Length == 0,
             "the wall plumbing does not alter the path collision");
+        CheckPipeConnections(showers, plumbing);
         Require(!roots.SelectMany(root => root.GetComponentsInChildren<Component>()).Any(component =>
             component && component.GetType().Name == "WaterVolume"), "the bottom of the shaft is dry");
         int edgeStep = 50;
@@ -124,6 +125,39 @@ public static class SpiralBathhousePathCheck
             "the top landing ends inside the enclosing wall");
         Debug.Log($"SPIRAL PATH PASS: {SpiralBathhouseGeometry.StepCount} treads, {sampleCount} controller moves; indoor landing feet y={feet:F3} m.");
     }
+
+    private static void CheckPipeConnections(Transform showers, Transform plumbing)
+    {
+        Vector3[] hot = PipeVertices("Spiral Hot Water Supply");
+        Vector3[] cold = PipeVertices("Spiral Cold Water Supply");
+        Vector3[] fittings = PipeVertices("Spiral Water Supply Fittings");
+        var stations = showers.Cast<Transform>().Where(group => group != plumbing)
+            .SelectMany(group => group.Cast<Transform>()).ToArray();
+        foreach (var station in stations)
+        {
+            Bounds red = SpiralBathhousePlumbing.HardwareMarker(station, "RedCap");
+            Bounds blue = SpiralBathhousePlumbing.HardwareMarker(station, "BlueCap");
+            Bounds meter = SpiralBathhousePlumbing.HardwareMarker(station, "MeterCase");
+            var hotPort = station.TransformPoint(new Vector3(red.center.x, red.center.y, .035f));
+            var coldPort = station.TransformPoint(new Vector3(blue.center.x, blue.center.y, .035f));
+            Require(Near(hot, hotPort) && Near(cold, coldPort),
+                $"{station.parent.name}/{station.name}: fittings meet the imported red and blue valve stubs. " +
+                $"Red local X={red.center.x:F3}, blue local X={blue.center.x:F3}.");
+            var wallEntry = station.TransformPoint(new Vector3(meter.center.x, meter.max.y + .035f, -.035f));
+            Require(Near(fittings, wallEntry),
+                $"{station.parent.name}/{station.name}: the meter's upper conduit turns back into the wall.");
+        }
+        Debug.Log($"SPIRAL PIPE CONNECTIONS PASS: {stations.Length} hot and cold valve pairs and meter returns.");
+
+        Vector3[] PipeVertices(string name)
+        {
+            var filter = plumbing.Find(name).GetComponent<MeshFilter>();
+            return filter.sharedMesh.vertices.Select(filter.transform.TransformPoint).ToArray();
+        }
+        static bool Near(Vector3[] vertices, Vector3 point) =>
+            vertices.Any(vertex => (vertex - point).sqrMagnitude < .0025f * .0025f);
+    }
+
 
     private static void MoveLine(CharacterController body, Vector3 to, int parts)
     {

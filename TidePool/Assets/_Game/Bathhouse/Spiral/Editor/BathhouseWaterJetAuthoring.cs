@@ -34,6 +34,8 @@ public static class BathhouseWaterJetAuthoring
         var roots = scene.GetRootGameObjects();
         var girl = roots.Select(root => root.GetComponent<GirlPlayerAnimation>()).Single(component => component);
         var camera = roots.Select(root => root.GetComponent<CameraFollow>()).Single(component => component);
+        var geometry = roots.Single(root => root.name == "Spiral Bathhouse Geometry").transform;
+        var treads = geometry.Find("Spiral Stair Walk Surface").GetComponent<MeshCollider>();
         var chandelier = roots.Single(root => root.name == "Eye Tear Chandelier").transform;
         var eye = chandelier.Find("WallEye pendant 05");
         if (!eye) throw new InvalidOperationException("Missing the main eye next to stair 52.");
@@ -119,7 +121,7 @@ public static class BathhouseWaterJetAuthoring
         var aim = Ensure<BathhouseAimController>(girl.gameObject);
         Bind(aim, ("movement", girl.GetComponent<PlayerMovement>()), ("capsule", girl.GetComponent<CharacterController>()),
             ("girl", girl), ("cameraFollow", camera), ("jet", jet), ("sightTarget", target), ("aimArea", box),
-            ("hint", hint.gameObject), ("reticle", reticle.gameObject), ("shooting", clip));
+            ("stairSurface", treads), ("hint", hint.gameObject), ("reticle", reticle.gameObject), ("shooting", clip));
         EditorSceneManager.MarkSceneDirty(scene);
     }
 

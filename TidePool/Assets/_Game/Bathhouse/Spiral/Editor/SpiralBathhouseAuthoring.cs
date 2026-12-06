@@ -50,6 +50,7 @@ public static class SpiralBathhouseAuthoring
         InstallFixtures(geometry, AddShowers(), wall, step);
         BathhouseWaterJetAuthoring.Apply(scene);
         GameSettingsAuthoring.Install(scene);
+        SpiralBathhouseSteamAuthoring.Apply(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();
@@ -84,6 +85,7 @@ public static class SpiralBathhouseAuthoring
         InstallFixtures(geometry, showers, wall, stair);
         BathhouseWaterJetAuthoring.Apply(scene);
         GameSettingsAuthoring.Install(scene);
+        SpiralBathhouseSteamAuthoring.Apply(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();
@@ -403,7 +405,7 @@ public static class SpiralBathhouseAuthoring
         Capture(camera, output + "/ceiling.png", viewpoint, new Vector3(0f, 22.1f, 0f), 85f);
     }
 
-    private static void Capture(Camera camera, string path, Vector3 position, Vector3 focus, float fov)
+    internal static void Capture(Camera camera, string path, Vector3 position, Vector3 focus, float fov)
     {
         camera.transform.SetPositionAndRotation(position, Quaternion.LookRotation(focus - position));
         camera.fieldOfView = fov;

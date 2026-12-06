@@ -25,10 +25,14 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Smoothness: 0.48
+    - _Smoothness: 0.3
     - _TileSize: 0.21
     m_Colors:
     - _BaseColor: {r: 0.7254902, g: 0.52156866, b: 0.6, a: 1}
+    - _DampA: {r: -3.1583152, g: 6.14, b: -6.452268, a: 0.78}
+    - _DampB: {r: 6.5135937, g: 8.79, b: 3.0328732, a: 0.92}
+    - _DampC: {r: -1.2374182, g: 10.16, b: 7.0764055, a: 0.46}
+    - _DampD: {r: -4.897247, g: 17.289999, b: 5.257584, a: 0.86}
     - _JointColor: {r: 0.54901963, g: 0.40784314, b: 0.49411765, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

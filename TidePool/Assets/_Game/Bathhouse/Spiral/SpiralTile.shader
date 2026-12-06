@@ -6,6 +6,10 @@ Shader "TidePool/Bathhouse/Spiral Tile"
         _JointColor ("Grout", Color) = (.48,.38,.41,1)
         _TileSize ("Tile size in mesh UV metres", Float) = .21
         _Smoothness ("Glaze smoothness", Range(0,1)) = .42
+        _DampA ("Damp center and strength A", Vector) = (0,0,0,0)
+        _DampB ("Damp center and strength B", Vector) = (0,0,0,0)
+        _DampC ("Damp center and strength C", Vector) = (0,0,0,0)
+        _DampD ("Damp center and strength D", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -25,6 +29,7 @@ Shader "TidePool/Bathhouse/Spiral Tile"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor, _JointColor;
                 float _TileSize, _Smoothness;
+                float4 _DampA, _DampB, _DampC, _DampD;
             CBUFFER_END
 
             struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
@@ -48,6 +53,12 @@ Shader "TidePool/Bathhouse/Spiral Tile"
                 return output;
             }
 
+            half DampPatch(float3 world, float4 center, float grain)
+            {
+                float3 offset = (world - center.xyz) * float3(1.35, 1.02, 1.35);
+                return center.w * (1 - smoothstep(.15, 1.1, length(offset) + grain));
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 cell = input.uv / max(_TileSize, .01);
@@ -59,9 +70,13 @@ Shader "TidePool/Bathhouse/Spiral Tile"
                 half level = saturate(input.world.y / 22.4);
                 half3 tint = lerp(half3(1.04, .95, .96), half3(.66, .73, 1.11), level);
                 half3 glaze = _BaseColor.rgb * tint * lerp(.96, 1.035, variation);
+                float grain = .12 * sin(dot(input.world, float3(9.3, 2.2, 5.4))) +
+                              .07 * sin(dot(input.world, float3(4.5, 7.0, -13.3))) + .12 * variation;
+                half damp = max(max(DampPatch(input.world, _DampA, grain), DampPatch(input.world, _DampB, grain)),
+                                max(DampPatch(input.world, _DampC, grain), DampPatch(input.world, _DampD, grain)));
                 SurfaceData surface = (SurfaceData)0;
-                surface.albedo = lerp(_JointColor.rgb * tint, glaze, inside);
-                surface.smoothness = lerp(.19h, _Smoothness, inside);
+                surface.albedo = lerp(_JointColor.rgb * tint, glaze, inside) * (1 - .18h * damp);
+                surface.smoothness = lerp(.19h, _Smoothness + .07h * damp, inside);
                 surface.occlusion = 1;
                 surface.normalTS = half3(0,0,1);
                 surface.alpha = 1;

@@ -8,6 +8,7 @@ internal static class SpiralBathhouseChandelier
 {
     private const string WallEye = "Assets/_Game/WallEye/";
     private const float GlobeDiameter = .876f;
+    internal const float PendantHeightAboveTread = 1.44f;
 
     internal static void Build(Transform chandelier, string folder)
     {
@@ -40,7 +41,7 @@ internal static class SpiralBathhouseChandelier
         {
             var pendant = pendants[index];
             float angle = SpiralBathhouseGeometry.StepAngle(pendant.step);
-            float height = pendant.step * SpiralBathhouseGeometry.Rise + 1.44f;
+            float height = pendant.step * SpiralBathhouseGeometry.Rise + PendantHeightAboveTread;
             Vector3 center = SpiralBathhouseGeometry.Polar(pendant.radius, angle, height);
             Vector3 approach = SpiralBathhouseGeometry.Polar(5.9f, angle - .65f, height - .06f);
             var eye = Piece(chandelier, $"WallEye pendant {index + 1:00}", globe, iris, center);

@@ -3,20 +3,15 @@ using UnityEngine.Rendering;
 
 internal static class SpiralBathhouseSteamEffects
 {
-    private const float Gravity = 8.5f;
+    internal const float Gravity = 8.5f;
+    internal const float ShowerStartSpeed = 1.05f;
 
-    internal static GameObject Create(Transform parent, Material steam, Material water,
-        SpiralBathhouseSteam.Pocket[] pockets, SpiralBathhouseSteam.Shower[] showers)
+    internal static GameObject CreatePockets(Transform parent, Material steam, SpiralBathhouseSteam.Pocket[] pockets)
     {
         var root = new GameObject("Bathhouse atmospheric effects");
         root.transform.SetParent(parent, false);
         for (int i = 0; i < pockets.Length; i++)
             CreatePocket(root.transform, steam, pockets[i], i);
-        for (int i = 0; i < showers.Length; i++)
-        {
-            CreateShower(root.transform, water, showers[i], i);
-            CreateSplash(root.transform, water, showers[i], i);
-        }
         return root;
     }
 
@@ -55,17 +50,13 @@ internal static class SpiralBathhouseSteamEffects
         Start(system, 8f);
     }
 
-    private static void CreateShower(Transform parent, Material material, SpiralBathhouseSteam.Shower shower, int index)
+    internal static ParticleSystem CreateShowerStream(Transform parent, Material material)
     {
-        var system = NewSystem(parent, material, "Running shower " + (index + 1), shower.nozzle, 221 + index * 29);
+        var system = NewSystem(parent, material, "Walking shower stream", parent.position, 221);
         system.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
         var main = system.main;
         main.maxParticles = 140;
-        float distance = shower.nozzle.y - shower.landing.y;
-        const float startSpeed = 1.05f;
-        float fallTime = (Mathf.Sqrt(startSpeed * startSpeed + 2f * Gravity * distance) - startSpeed) / Gravity;
-        main.startLifetime = fallTime;
-        main.startSpeed = startSpeed;
+        main.startSpeed = ShowerStartSpeed;
         main.gravitySource = ParticleSystemGravitySource.Physics3D;
         main.gravityModifier = Gravity / Mathf.Abs(Physics.gravity.y);
         main.startSize3D = true;
@@ -78,15 +69,13 @@ internal static class SpiralBathhouseSteamEffects
         shape.shapeType = ParticleSystemShapeType.Cone;
         shape.angle = 9f;
         shape.radius = .055f;
-        var emission = system.emission;
-        emission.rateOverTime = shower.rate;
-        Start(system, fallTime);
+        system.gameObject.SetActive(true);
+        return system;
     }
 
-    private static void CreateSplash(Transform parent, Material material, SpiralBathhouseSteam.Shower shower, int index)
+    internal static ParticleSystem CreateShowerSplash(Transform parent, Material material)
     {
-        var system = NewSystem(parent, material, "Shower splash " + (index + 1),
-            shower.landing + Vector3.up * .045f, 457 + index * 43);
+        var system = NewSystem(parent, material, "Walking shower splash", parent.position, 457);
         system.transform.rotation = Quaternion.LookRotation(Vector3.up, Vector3.back);
         var main = system.main;
         main.maxParticles = 26;
@@ -99,9 +88,8 @@ internal static class SpiralBathhouseSteamEffects
         shape.shapeType = ParticleSystemShapeType.Cone;
         shape.angle = 66f;
         shape.radius = .13f;
-        var emission = system.emission;
-        emission.rateOverTime = shower.rate * .31f;
-        Start(system, .23f);
+        system.gameObject.SetActive(true);
+        return system;
     }
 
     private static ParticleSystem NewSystem(Transform parent, Material material, string name, Vector3 position, int seed)

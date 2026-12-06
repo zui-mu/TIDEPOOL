@@ -16194,6 +16194,11 @@ MonoBehaviour:
   globe: {fileID: 60252801}
   player: {fileID: 1934700915}
   gazeWeight: 0
+  stairSpace: {fileID: 917645790}
+  sectorAngles: {x: 438.6372, y: 528.6372}
+  treadHeights: {x: 7.3599997, y: 8.96}
+  maximumYaw: 150
+  maximumPitch: 58
 --- !u!95 &719585784
 Animator:
   serializedVersion: 7
@@ -16262,7 +16267,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.3757763, y: 2.2799997, z: 3.38029}
+  m_Size: {x: 3.989294, y: 3.4000006, z: 10.238904}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!4 &719585787
 Transform:
@@ -16272,8 +16277,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 719585782}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.018649463, z: -0, w: 0.9998261}
-  m_LocalPosition: {x: 6.0255995, y: 8.449999, z: 0.22486787}
+  m_LocalRotation: {x: 0, y: -0.28934214, z: -0, w: 0.95722574}
+  m_LocalPosition: {x: 4.36708, y: 9.01, z: 2.9055696}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -17213,7 +17218,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 24bb41cb9f7442f4b8306e4223c881c3, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SpiralBathhouseSteam
-  heightSource: {fileID: 1934700919}
+  playerBody: {fileID: 1934700915}
   lowerHeight: 0
   upperHeight: 22.4
   densityRange: {x: 0.019, y: 0.108}
@@ -17258,18 +17263,912 @@ MonoBehaviour:
     rate: 3
     opacity: 0.25
   showers:
+  - nozzle: {x: -1.0207806, y: 4.903, z: 6.7158656}
+    landing: {x: -1.0207806, y: 2.9135807, z: 6.715866}
+    rate: 78
+  - nozzle: {x: -3.0461376, y: 5.223, z: 6.071729}
+    landing: {x: -3.0461376, y: 3.2335806, z: 6.071729}
+    rate: 95
+  - nozzle: {x: -4.773316, y: 5.5429997, z: 4.8332496}
+    landing: {x: -4.773316, y: 3.5535808, z: 4.833249}
+    rate: 112
+  - nozzle: {x: -6.0332484, y: 5.863, z: 3.12166}
+    landing: {x: -6.0332484, y: 3.8735805, z: 3.12166}
+    rate: 89
+  - nozzle: {x: -6.7026067, y: 6.183, z: 1.1044979}
+    landing: {x: -6.7026067, y: 4.1935806, z: 1.1044979}
+    rate: 106
+  - nozzle: {x: -6.7158656, y: 6.503, z: -1.0207801}
+    landing: {x: -6.715866, y: 4.5135803, z: -1.0207801}
+    rate: 83
+  - nozzle: {x: -6.071729, y: 6.823, z: -3.046137}
+    landing: {x: -6.0717287, y: 4.83358, z: -3.0461369}
+    rate: 100
+  - nozzle: {x: -4.833251, y: 7.143, z: -4.7733145}
+    landing: {x: -4.833251, y: 5.1535807, z: -4.7733145}
+    rate: 117
   - nozzle: {x: -3.121659, y: 7.463, z: -6.033249}
     landing: {x: -3.1216588, y: 5.473581, z: -6.0332484}
-    rate: 95
+    rate: 94
+  - nozzle: {x: -1.104497, y: 7.783, z: -6.7026067}
+    landing: {x: -1.1044971, y: 5.79358, z: -6.702607}
+    rate: 111
+  - nozzle: {x: 1.0207812, y: 8.103, z: -6.7158656}
+    landing: {x: 1.0207812, y: 6.11358, z: -6.715865}
+    rate: 88
+  - nozzle: {x: 3.046135, y: 8.422999, z: -6.07173}
+    landing: {x: 3.0461352, y: 6.4335804, z: -6.07173}
+    rate: 105
+  - nozzle: {x: 4.773315, y: 8.743, z: -4.8332505}
+    landing: {x: 4.7733145, y: 6.75358, z: -4.8332505}
+    rate: 82
+  - nozzle: {x: 6.0332494, y: 9.063, z: -3.1216578}
+    landing: {x: 6.03325, y: 7.0735807, z: -3.121658}
+    rate: 99
+  - nozzle: {x: 6.7026067, y: 9.382999, z: -1.1044958}
+    landing: {x: 6.702607, y: 7.3935804, z: -1.1044958}
+    rate: 116
+  - nozzle: {x: 6.715865, y: 9.703, z: 1.0207822}
+    landing: {x: 6.715865, y: 7.7135806, z: 1.0207822}
+    rate: 93
   - nozzle: {x: 6.071728, y: 10.023, z: 3.046139}
     landing: {x: 6.071728, y: 8.033581, z: 3.0461392}
-    rate: 116
+    rate: 110
+  - nozzle: {x: 4.833252, y: 10.342999, z: 4.7733135}
+    landing: {x: 4.833252, y: 8.35358, z: 4.7733135}
+    rate: 87
+  - nozzle: {x: 3.12166, y: 10.662999, z: 6.0332484}
+    landing: {x: 3.1216598, y: 8.67358, z: 6.033248}
+    rate: 104
+  - nozzle: {x: 1.1044979, y: 10.983, z: 6.7026067}
+    landing: {x: 1.1044978, y: 8.993581, z: 6.702606}
+    rate: 81
   - nozzle: {x: -1.0207802, y: 11.3029995, z: 6.7158656}
     landing: {x: -1.0207803, y: 9.3135805, z: 6.7158656}
-    rate: 62
+    rate: 98
+  - nozzle: {x: -3.046137, y: 11.622999, z: 6.071729}
+    landing: {x: -3.046137, y: 9.633579, z: 6.071729}
+    rate: 115
+  - nozzle: {x: -4.7733164, y: 11.942999, z: 4.8332486}
+    landing: {x: -4.7733164, y: 9.953581, z: 4.833249}
+    rate: 92
+  - nozzle: {x: -6.03325, y: 12.263, z: 3.1216557}
+    landing: {x: -6.0332494, y: 10.27358, z: 3.1216557}
+    rate: 109
+  - nozzle: {x: -6.702607, y: 12.582999, z: 1.1044936}
+    landing: {x: -6.702607, y: 10.59358, z: 1.1044936}
+    rate: 86
+  - nozzle: {x: -6.715866, y: 12.902999, z: -1.020778}
+    landing: {x: -6.7158656, y: 10.91358, z: -1.020778}
+    rate: 103
+  - nozzle: {x: -6.0717306, y: 13.223, z: -3.0461352}
+    landing: {x: -6.0717306, y: 11.23358, z: -3.0461354}
+    rate: 80
+  - nozzle: {x: -4.8332505, y: 13.542999, z: -4.773315}
+    landing: {x: -4.8332505, y: 11.55358, z: -4.7733154}
+    rate: 97
+  - nozzle: {x: -3.1216578, y: 13.862999, z: -6.0332494}
+    landing: {x: -3.1216578, y: 11.87358, z: -6.0332494}
+    rate: 114
+  - nozzle: {x: -1.1044958, y: 14.183, z: -6.7026067}
+    landing: {x: -1.1044958, y: 12.193579, z: -6.7026067}
+    rate: 91
+  - nozzle: {x: 1.0207824, y: 14.502999, z: -6.715865}
+    landing: {x: 1.0207824, y: 12.51358, z: -6.715865}
+    rate: 108
+  - nozzle: {x: 3.046139, y: 14.822999, z: -6.071728}
+    landing: {x: 3.046139, y: 12.83358, z: -6.071728}
+    rate: 85
+  - nozzle: {x: 4.7733183, y: 15.143, z: -4.833247}
+    landing: {x: 4.7733183, y: 13.15358, z: -4.833247}
+    rate: 102
+  - nozzle: {x: 6.0332484, y: 15.462999, z: -3.12166}
+    landing: {x: 6.0332484, y: 13.47358, z: -3.12166}
+    rate: 79
+  - nozzle: {x: 6.7026067, y: 15.782999, z: -1.1044979}
+    landing: {x: 6.702606, y: 13.793581, z: -1.1044979}
+    rate: 96
+  - nozzle: {x: 6.7158656, y: 16.103, z: 1.0207803}
+    landing: {x: 6.715866, y: 14.113582, z: 1.0207803}
+    rate: 113
+  - nozzle: {x: 6.071729, y: 16.423, z: 3.046137}
+    landing: {x: 6.0717287, y: 14.433579, z: 3.0461369}
+    rate: 90
+  - nozzle: {x: 4.8332486, y: 16.743, z: 4.773317}
+    landing: {x: 4.8332486, y: 14.75358, z: 4.7733173}
+    rate: 107
+  - nozzle: {x: 3.1216557, y: 17.063, z: 6.03325}
+    landing: {x: 3.1216557, y: 15.07358, z: 6.03325}
+    rate: 84
+  - nozzle: {x: 1.1044934, y: 17.383001, z: 6.7026067}
+    landing: {x: 1.1044934, y: 15.3935795, z: 6.7026067}
+    rate: 101
+  - nozzle: {x: -1.0207844, y: 17.703001, z: 6.7158647}
+    landing: {x: -1.0207845, y: 15.713581, z: 6.7158647}
+    rate: 78
+  - nozzle: {x: -3.046141, y: 18.023, z: 6.0717273}
+    landing: {x: -3.046141, y: 16.03358, z: 6.0717273}
+    rate: 95
   - nozzle: {x: -4.7733197, y: 18.343, z: 4.8332458}
     landing: {x: -4.7733192, y: 16.35358, z: 4.8332458}
-    rate: 104
+    rate: 112
+  - nozzle: {x: -6.0332522, y: 18.663002, z: 3.121652}
+    landing: {x: -6.033252, y: 16.673578, z: 3.121652}
+    rate: 89
+  - nozzle: {x: -6.7026076, y: 18.983002, z: 1.1044894}
+    landing: {x: -6.7026076, y: 16.99358, z: 1.1044894}
+    rate: 106
+  - nozzle: {x: -6.7158666, y: 19.303001, z: -1.020776}
+    landing: {x: -6.715866, y: 17.31358, z: -1.020776}
+    rate: 83
+  - nozzle: {x: -6.071731, y: 19.623001, z: -3.0461333}
+    landing: {x: -6.0717306, y: 17.633581, z: -3.046133}
+    rate: 100
+  - nozzle: {x: -4.8332515, y: 19.943, z: -4.7733135}
+    landing: {x: -4.8332515, y: 17.95358, z: -4.7733135}
+    rate: 117
+  - nozzle: {x: -3.12166, y: 20.263, z: -6.0332484}
+    landing: {x: -3.12166, y: 18.27358, z: -6.0332484}
+    rate: 94
+  - nozzle: {x: -1.1044978, y: 20.583, z: -6.7026067}
+    landing: {x: -1.1044978, y: 18.59358, z: -6.7026067}
+    rate: 111
+  - nozzle: {x: 1.0207803, y: 20.903002, z: -6.7158656}
+    landing: {x: 1.0207803, y: 18.91358, z: -6.7158656}
+    rate: 88
+  - nozzle: {x: 3.046137, y: 21.223001, z: -6.071729}
+    landing: {x: 3.0461369, y: 19.233578, z: -6.071729}
+    rate: 105
+--- !u!1 &1236258934
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1236258939}
+  - component: {fileID: 1236258938}
+  - component: {fileID: 1236258937}
+  - component: {fileID: 1236258936}
+  - component: {fileID: 1236258935}
+  m_Layer: 0
+  m_Name: Stair Eye Gaze 01
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1236258939
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1236258934}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.1748271, z: -0, w: 0.9845992}
+  m_LocalPosition: {x: 5.0667048, y: 2.3699996, z: 1.8578801}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1236258938
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1236258934}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.6421776, y: 3.2400007, z: 9.404007}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &1236258937
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1236258934}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!95 &1236258936
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1236258934}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 7548879d394f56c429c47db29acf1f22, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1236258935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1236258934}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab9c130385f1d94e836036fcfcfd679, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TidePool.Bathhouse.SpiralEyeGaze
+  globe: {fileID: 1532309119}
+  player: {fileID: 1934700915}
+  gazeWeight: 0
+  stairSpace: {fileID: 917645790}
+  sectorAngles: {x: 69.637184, y: 150.63719}
+  treadHeights: {x: 0.79999995, y: 2.24}
+  maximumYaw: 150
+  maximumPitch: 58
+--- !u!1 &248337339
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 248337344}
+  - component: {fileID: 248337343}
+  - component: {fileID: 248337342}
+  - component: {fileID: 248337341}
+  - component: {fileID: 248337340}
+  m_Layer: 0
+  m_Name: Stair Eye Gaze 02
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &248337344
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 248337339}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.97655445, z: 0, w: -0.21527061}
+  m_LocalPosition: {x: -4.8404794, y: 4.77, z: 2.243057}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &248337343
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 248337339}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.7654915, y: 3.24, z: 9.404009}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &248337342
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 248337339}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!95 &248337341
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 248337339}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 7548879d394f56c429c47db29acf1f22, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &248337340
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 248337339}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab9c130385f1d94e836036fcfcfd679, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TidePool.Bathhouse.SpiralEyeGaze
+  globe: {fileID: 1676596194}
+  player: {fileID: 1934700915}
+  gazeWeight: 0
+  stairSpace: {fileID: 917645790}
+  sectorAngles: {x: 204.63719, y: 285.6372}
+  treadHeights: {x: 3.1999998, y: 4.64}
+  maximumYaw: 150
+  maximumPitch: 58
+--- !u!1 &1364891944
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1364891949}
+  - component: {fileID: 1364891948}
+  - component: {fileID: 1364891947}
+  - component: {fileID: 1364891946}
+  - component: {fileID: 1364891945}
+  m_Layer: 0
+  m_Name: Stair Eye Gaze 07
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1364891949
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1364891944}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.9165821, z: 0, w: 0.39984664}
+  m_LocalPosition: {x: -3.6858926, y: 12.449999, z: -3.9716606}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1364891948
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1364891944}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.5984135, y: 3.2400007, z: 9.404013}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &1364891947
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1364891944}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!95 &1364891946
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1364891944}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 7548879d394f56c429c47db29acf1f22, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1364891945
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1364891944}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab9c130385f1d94e836036fcfcfd679, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TidePool.Bathhouse.SpiralEyeGaze
+  globe: {fileID: 187037397}
+  player: {fileID: 1934700915}
+  gazeWeight: 0
+  stairSpace: {fileID: 917645790}
+  sectorAngles: {x: 636.6372, y: 717.6372}
+  treadHeights: {x: 10.88, y: 12.32}
+  maximumYaw: 150
+  maximumPitch: 58
+--- !u!1 &733574829
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 733574834}
+  - component: {fileID: 733574833}
+  - component: {fileID: 733574832}
+  - component: {fileID: 733574831}
+  - component: {fileID: 733574830}
+  m_Layer: 0
+  m_Name: Stair Eye Gaze 09
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &733574834
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 733574829}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.53830904, z: -0, w: 0.8427475}
+  m_LocalPosition: {x: 2.2318401, y: 15.969999, z: 4.816279}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &733574833
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 733574829}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.8188372, y: 3.2399988, z: 9.404011}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &733574832
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 733574829}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!95 &733574831
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 733574829}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 7548879d394f56c429c47db29acf1f22, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &733574830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 733574829}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab9c130385f1d94e836036fcfcfd679, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TidePool.Bathhouse.SpiralEyeGaze
+  globe: {fileID: 745230176}
+  player: {fileID: 1934700915}
+  gazeWeight: 0
+  stairSpace: {fileID: 917645790}
+  sectorAngles: {x: 834.6372, y: 915.63727}
+  treadHeights: {x: 14.4, y: 15.839999}
+  maximumYaw: 150
+  maximumPitch: 58
+--- !u!1 &114835379
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 114835384}
+  - component: {fileID: 114835383}
+  - component: {fileID: 114835382}
+  - component: {fileID: 114835381}
+  - component: {fileID: 114835380}
+  m_Layer: 0
+  m_Name: Stair Eye Gaze 11
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &114835384
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 114835379}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.9451279, z: 0, w: 0.32670054}
+  m_LocalPosition: {x: -4.174203, y: 18.69, z: -3.2773747}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &114835383
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 114835379}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.8211927, y: 3.2400017, z: 9.403999}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &114835382
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 114835379}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!95 &114835381
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 114835379}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 7548879d394f56c429c47db29acf1f22, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &114835380
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 114835379}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab9c130385f1d94e836036fcfcfd679, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TidePool.Bathhouse.SpiralEyeGaze
+  globe: {fileID: 2097509226}
+  player: {fileID: 1934700915}
+  gazeWeight: 0
+  stairSpace: {fileID: 917645790}
+  sectorAngles: {x: 987.63727, y: 1068.6372}
+  treadHeights: {x: 17.119999, y: 18.56}
+  maximumYaw: 150
+  maximumPitch: 58
+--- !u!1 &864913584
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 864913589}
+  - component: {fileID: 864913588}
+  - component: {fileID: 864913587}
+  - component: {fileID: 864913586}
+  - component: {fileID: 864913585}
+  m_Layer: 0
+  m_Name: Stair Eye Gaze 13
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &864913589
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 864913584}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.25154012, z: -0, w: 0.9678469}
+  m_LocalPosition: {x: 4.7659564, y: 21.730001, z: 2.6567566}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &864913588
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 864913584}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.5224915, y: 3.2400017, z: 9.404011}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &864913587
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 864913584}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!95 &864913586
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 864913584}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 7548879d394f56c429c47db29acf1f22, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &864913585
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 864913584}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab9c130385f1d94e836036fcfcfd679, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TidePool.Bathhouse.SpiralEyeGaze
+  globe: {fileID: 1719310308}
+  player: {fileID: 1934700915}
+  gazeWeight: 0
+  stairSpace: {fileID: 917645790}
+  sectorAngles: {x: 1158.6372, y: 1239.6373}
+  treadHeights: {x: 20.16, y: 21.6}
+  maximumYaw: 150
+  maximumPitch: 58
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -17285,3 +18184,9 @@ SceneRoots:
   - {fileID: 719585787}
   - {fileID: 604133369}
   - {fileID: 911687063}
+  - {fileID: 1236258939}
+  - {fileID: 248337344}
+  - {fileID: 1364891949}
+  - {fileID: 733574834}
+  - {fileID: 114835384}
+  - {fileID: 864913589}

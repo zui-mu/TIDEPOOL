@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
+using TidePool.Bathhouse;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -105,6 +107,15 @@ public static class SpiralEyeGazeCheck
         var globe = chandelier.transform.Find("WallEye pendant 05");
         var neighbour = chandelier.transform.Find("WallEye pendant 04");
         Require(globe && neighbour, "The original chandelier globes must be present.");
+        var nearTreads = new[] { 1, 2, 5, 7, 9, 11, 13 };
+        var gazes = SceneManager.GetActiveScene().GetRootGameObjects()
+            .SelectMany(root => root.GetComponentsInChildren<SpiralEyeGaze>()).ToArray();
+        var boundEyes = gazes.Select(gaze => new SerializedObject(gaze)
+            .FindProperty("globe").objectReferenceValue as Transform).ToArray();
+        Require(boundEyes.All(eye => eye) &&
+            boundEyes.Select(eye => eye.name).OrderBy(name => name).SequenceEqual(
+                nearTreads.Select(number => $"WallEye pendant {number:00}")),
+            $"Expected independent gaze for the seven near-stair eyes. Found {gazes.Length} gaze components.");
         var camera = Camera.main;
         Require(camera && camera.GetComponent<CameraFollow>(), "The saved third-person camera is missing.");
 
@@ -200,10 +211,29 @@ public static class SpiralEyeGazeCheck
             while (Time.fixedTime <= fixedStart) yield return null;
         }
 
-        const int exitStep = 52;
-        for (int sample = 1; sample <= (exitStep - StepInTrigger) * samplesPerStep; sample++)
+        const int watchFromOtherSide = 54;
+        for (int sample = 1; sample <= (watchFromOtherSide - StepInTrigger) * samplesPerStep; sample++)
         {
             MoveOnStair(body, StepInTrigger + sample / (float)samplesPerStep, WalkRadius);
+            fixedStart = Time.fixedTime;
+            while (Time.fixedTime <= fixedStart) yield return null;
+        }
+        float sideDeadline = Time.time + .65f;
+        while (Time.time < sideDeadline) yield return null;
+        float sweep = Quaternion.Angle(beforeSidestep, globe.localRotation);
+        Require(animator.GetBool(WatchParameter) && sweep > 95f && AimError(globe, body) < 8f,
+            $"The eye must follow across its old yaw limit. Sweep {sweep:F1}°, error {AimError(globe, body):F1}°.");
+        if (captureFolder != null)
+        {
+            Vector3 farView = StairPoint(watchFromOtherSide + .35f, WalkRadius + .32f) + Vector3.up * 1.45f;
+            Capture(camera, Path.Combine(captureFolder, "04-wide-turn.png"), farView,
+                Quaternion.LookRotation(globe.position - farView));
+        }
+
+        const int exitStep = 59;
+        for (int sample = 1; sample <= (exitStep - watchFromOtherSide) * samplesPerStep; sample++)
+        {
+            MoveOnStair(body, watchFromOtherSide + sample / (float)samplesPerStep, WalkRadius);
             fixedStart = Time.fixedTime;
             while (Time.fixedTime <= fixedStart) yield return null;
         }
@@ -217,8 +247,21 @@ public static class SpiralEyeGazeCheck
             yield return null;
 
         CheckIdle(animator, globe, rest, "the exit stairs after the grace and return");
+        for (int i = 0; i < gazes.Length; i++)
+        {
+            if (boundEyes[i] == globe) continue;
+            var otherAnimator = gazes[i].GetComponent<Animator>();
+            int otherStep = Mathf.RoundToInt((boundEyes[i].position.y - 1.44f) / SpiralBathhouseGeometry.Rise);
+            PlaceOnStair(body, otherStep);
+            float eyeDeadline = Time.time + .62f;
+            while (Time.time < eyeDeadline) yield return null;
+            Require(otherAnimator.GetBool(WatchParameter) && AimError(boundEyes[i], body) < 9f,
+                $"{boundEyes[i].name} must turn to the head from its nearby tread. Error {AimError(boundEyes[i], body):F1}°.");
+        }
+        Require(Quaternion.Angle(neighbourRest, neighbour.localRotation) < .5f,
+            "The distant chandelier globe must stay at its original rotation through the walk.");
         Debug.Log($"SPIRAL EYE GAZE: first {firstTurn:F1}°, held {gazeAngle:F1}°, " +
-            $"head aim error {aimError:F1}°, sidestep turn {sidestepAngle:F1}°, return verified.");
+            $"head aim error {aimError:F1}°, sidestep turn {sidestepAngle:F1}°, wide sweep {sweep:F1}°, verified {gazes.Length} eyes.");
     }
 
     private static Vector3 StairPoint(float step, float radius)

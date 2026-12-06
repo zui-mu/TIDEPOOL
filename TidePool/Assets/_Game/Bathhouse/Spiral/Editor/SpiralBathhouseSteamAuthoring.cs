@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -27,7 +28,7 @@ public static class SpiralBathhouseSteamAuthoring
         var roots = scene.GetRootGameObjects();
         var geometry = roots.Single(root => root.name == "Spiral Bathhouse Geometry").transform;
         var showers = roots.Single(root => root.name == "Showers Along the Spiral").transform;
-        var player = roots.Single(root => root.GetComponent<PlayerMovement>()).transform;
+        var player = roots.Single(root => root.GetComponent<PlayerMovement>()).GetComponent<CharacterController>();
         var walkSurface = geometry.Find("Spiral Stair Walk Surface").GetComponent<Collider>();
         var wall = geometry.Find("Shaft Wall").GetComponent<Renderer>().sharedMaterial;
         var stairs = geometry.Find("Spiral Stair Treads").GetComponent<Renderer>().sharedMaterial;
@@ -37,24 +38,35 @@ public static class SpiralBathhouseSteamAuthoring
         var stations = showers.Cast<Transform>()
             .Where(band => band.name.StartsWith("Ascent turn ", StringComparison.Ordinal))
             .SelectMany(band => band.Cast<Transform>()).ToArray();
-        int[] runningSteps = { 34, 50, 58, 102 };
-        float[] rates = { 95f, 116f, 62f, 104f };
+        int[] dampSteps = { 34, 50, 58, 102 };
         float[] dampStrength = { .78f, .92f, .46f, .86f };
-        var running = new SpiralBathhouseSteam.Shower[runningSteps.Length];
+        var usable = new Dictionary<Transform, SpiralBathhouseSteam.Shower>();
         wall.SetFloat("_Smoothness", .30f);
         stairs.SetFloat("_Smoothness", .31f);
         Physics.SyncTransforms();
-        for (int i = 0; i < runningSteps.Length; i++)
+        for (int i = 0; i < stations.Length; i++)
         {
-            float expectedY = runningSteps[i] * SpiralBathhouseGeometry.Rise + .05f;
-            Transform station = stations.OrderBy(item => Mathf.Abs(item.position.y - expectedY)).First();
+            Transform station = stations[i];
             Vector3 nozzle = ShowerNozzle(station);
             if (!walkSurface.Raycast(new Ray(nozzle, Vector3.down), out RaycastHit tread, 2.75f))
-                throw new InvalidOperationException($"Shower {station.name} at {station.position:F2} has no tread below {nozzle:F2}.");
-            running[i] = new SpiralBathhouseSteam.Shower { nozzle = nozzle, landing = tread.point, rate = rates[i] };
+                continue;
+            usable.Add(station, new SpiralBathhouseSteam.Shower
+            {
+                nozzle = nozzle,
+                landing = tread.point,
+                rate = 78f + i * 17 % 40,
+            });
+        }
+        if (usable.Count == 0) throw new InvalidOperationException("No shower lands on the stair walk surface.");
+        Debug.Log($"SPIRAL WALKING SHOWERS INSTALLED {usable.Count} of {stations.Length} stair fixtures");
+        var dampLandings = new Vector3[dampSteps.Length];
+        for (int i = 0; i < dampSteps.Length; i++)
+        {
+            float expectedY = dampSteps[i] * SpiralBathhouseGeometry.Rise + .05f;
+            Transform station = usable.Keys.OrderBy(item => Mathf.Abs(item.position.y - expectedY)).First();
             Vector3 damp = station.position + Vector3.up * (.65f + .09f * i) + station.right * (i % 2 == 0 ? .16f : -.21f);
             wall.SetVector(DampProperties[i], new Vector4(damp.x, damp.y, damp.z, dampStrength[i]));
-            Debug.Log($"Spiral shower at step {runningSteps[i]}: {nozzle:F2} -> {tread.point:F2}");
+            dampLandings[i] = usable[station].landing;
         }
         EditorUtility.SetDirty(wall);
         EditorUtility.SetDirty(stairs);
@@ -63,11 +75,11 @@ public static class SpiralBathhouseSteamAuthoring
         {
             Pocket(new Vector3(-1.4f, 1.1f, .3f), new Vector3(5.4f, 1.2f, 4.1f), 2.5f, 4.6f, 2.2f, .18f),
             Pocket(new Vector3(2.3f, 3.6f, -1.55f), new Vector3(2.1f, .6f, 2.9f), 1.9f, 3.7f, 1.5f, .16f),
-            Pocket(running[1].landing + Vector3.up * .52f,
+            Pocket(dampLandings[1] + Vector3.up * .52f,
                 new Vector3(.9f, .5f, 1.35f), 1.15f, 2.45f, 1.65f, .15f),
             Pocket(new Vector3(-2.2f, 10.8f, 1.2f), new Vector3(4.1f, 1.45f, 3.3f), 2.4f, 4.35f, 2.5f, .21f),
             Pocket(new Vector3(2.1f, 15.7f, 2.0f), new Vector3(4.5f, 1.4f, 3.7f), 2.9f, 5.1f, 2.7f, .22f),
-            Pocket(running[3].landing + Vector3.up * .66f, new Vector3(1.45f, .75f, 1.4f), 1.6f, 3.1f, 1.9f, .17f),
+            Pocket(dampLandings[3] + Vector3.up * .66f, new Vector3(1.45f, .75f, 1.4f), 1.6f, 3.1f, 1.9f, .17f),
             Pocket(new Vector3(-.7f, 19.7f, -1.8f), new Vector3(5.1f, 1.25f, 3.8f), 3f, 5.1f, 3.0f, .25f),
         };
 
@@ -79,7 +91,8 @@ public static class SpiralBathhouseSteamAuthoring
         }
         var controller = rootObject.GetComponent<SpiralBathhouseSteam>();
         if (!controller) controller = rootObject.AddComponent<SpiralBathhouseSteam>();
-        controller.Configure(player, SpiralBathhouseGeometry.TopY, steam, water, pockets, running);
+        controller.Configure(player, SpiralBathhouseGeometry.TopY, steam, water, pockets,
+            stations.Where(usable.ContainsKey).Select(station => usable[station]).ToArray());
         EditorSceneManager.MarkSceneDirty(scene);
     }
 

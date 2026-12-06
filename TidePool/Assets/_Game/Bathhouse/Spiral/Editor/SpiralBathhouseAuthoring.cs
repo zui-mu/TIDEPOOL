@@ -92,6 +92,19 @@ public static class SpiralBathhouseAuthoring
         Debug.Log("SPIRAL BATHHOUSE FIXTURES SAVED " + ScenePath);
     }
 
+    public static void ApplyWalkResponsesBatch()
+    {
+        if (!Application.isBatchMode)
+            throw new InvalidOperationException("Install the spiral bathhouse walk responses in a batch editor.");
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        SpiralEyeGazeAuthoring.Install(scene);
+        SpiralBathhouseSteamAuthoring.Apply(scene);
+        if (!EditorSceneManager.SaveScene(scene))
+            throw new InvalidOperationException("Could not save " + ScenePath);
+        AssetDatabase.SaveAssets();
+        Debug.Log("SPIRAL BATHHOUSE WALK RESPONSES SAVED");
+    }
+
     public static void ApplyDryShowersBatch()
     {
         if (!Application.isBatchMode)

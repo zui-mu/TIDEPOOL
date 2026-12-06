@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TidePool.Bathhouse;
@@ -11,6 +12,8 @@ using UnityEngine.SceneManagement;
 public static class SpiralEyeGazeAuthoring
 {
     private const string TriggerName = "Stair Eye Gaze";
+    private const string PendantPrefix = "WallEye pendant ";
+    private const float MaximumGapToStair = 1.25f;
     private const string Watching = "Watching";
     private const string ControllerPath = "Assets/_Game/Bathhouse/Spiral/Generated/Spiral Eye Gaze.controller";
 
@@ -30,27 +33,57 @@ public static class SpiralEyeGazeAuthoring
     {
         var roots = scene.GetRootGameObjects();
         var chandelier = roots.Single(root => root.name == "Eye Tear Chandelier").transform;
-        var globe = chandelier.Find("WallEye pendant 05");
         var player = roots.Single(root => root.GetComponent<PlayerMovement>()).GetComponent<CharacterController>();
-        if (!globe || !player)
+        if (!chandelier.Find(PendantPrefix + "05") || !player)
             throw new InvalidOperationException("The spiral eye gaze requires pendant 05 and the player's CharacterController.");
 
         var geometry = roots.Single(root => root.name == "Spiral Bathhouse Geometry").transform;
         var walkSurface = geometry.Find("Spiral Stair Walk Surface");
-        var volume = StairVolume(walkSurface);
-
-        var root = roots.SingleOrDefault(item => item.name == TriggerName);
-        if (root && !root.GetComponent<SpiralEyeGaze>())
-            throw new InvalidOperationException("A different scene object is already named " + TriggerName + ".");
-
         var controller = GetController();
+        var wantedRoots = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Transform globe in chandelier)
+        {
+            if (!globe.name.StartsWith(PendantPrefix, StringComparison.Ordinal) ||
+                !globe.TryGetComponent<MeshRenderer>(out var renderer))
+                continue;
+            Vector3 local = walkSurface.InverseTransformPoint(globe.position);
+            float gap = SpiralBathhouseGeometry.InnerStairRadius -
+                        new Vector2(local.x, local.z).magnitude - renderer.bounds.extents.x;
+            if (gap > MaximumGapToStair) continue;
+
+            int step = Mathf.RoundToInt((local.y - SpiralBathhouseChandelier.PendantHeightAboveTread) /
+                SpiralBathhouseGeometry.Rise);
+            string number = globe.name.Substring(PendantPrefix.Length);
+            string name = number == "05" ? TriggerName : $"{TriggerName} {number}";
+            int first = Mathf.Max(0, step - (number == "05" ? 6 : 5));
+            int last = Mathf.Min(SpiralBathhouseGeometry.StepCount, step + 4);
+            var root = roots.SingleOrDefault(item => item.name == name);
+            InstallEye(scene, root, name, globe, player, walkSurface, controller, first, last);
+            wantedRoots.Add(name);
+        }
+        foreach (GameObject root in roots)
+        {
+            if (root.name.StartsWith(TriggerName, StringComparison.Ordinal) &&
+                root.GetComponent<SpiralEyeGaze>() && !wantedRoots.Contains(root.name))
+                UnityEngine.Object.DestroyImmediate(root);
+        }
+        Debug.Log($"SPIRAL NEAR EYE GAZES INSTALLED {wantedRoots.Count}");
+        EditorSceneManager.MarkSceneDirty(scene);
+    }
+
+    private static void InstallEye(Scene scene, GameObject root, string name, Transform globe,
+        CharacterController player, Transform walkSurface, AnimatorController controller, int first, int last)
+    {
+        if (root && !root.GetComponent<SpiralEyeGaze>())
+            throw new InvalidOperationException("A different scene object is already named " + name + ".");
         if (!root)
         {
-            root = new GameObject(TriggerName);
+            root = new GameObject(name);
             if (root.scene != scene)
                 SceneManager.MoveGameObjectToScene(root, scene);
         }
 
+        var volume = StairVolume(walkSurface, first, last);
         root.transform.SetPositionAndRotation(volume.position, volume.rotation);
         root.transform.localScale = Vector3.one;
         var trigger = GetOrAdd<BoxCollider>(root);
@@ -71,24 +104,23 @@ public static class SpiralEyeGazeAuthoring
         animator.applyRootMotion = false;
 
         var gaze = GetOrAdd<SpiralEyeGaze>(root);
-        gaze.Configure(globe, player);
-        EditorSceneManager.MarkSceneDirty(scene);
+        gaze.Configure(globe, player, walkSurface,
+            new Vector2(SpiralBathhouseGeometry.StepAngle(first), SpiralBathhouseGeometry.StepAngle(last)) * Mathf.Rad2Deg,
+            new Vector2(first, last) * SpiralBathhouseGeometry.Rise);
     }
 
-    private static (Vector3 position, Quaternion rotation, Vector3 size) StairVolume(Transform walkSurface)
+    private static (Vector3 position, Quaternion rotation, Vector3 size) StairVolume(Transform walkSurface,
+        int firstBoundary, int lastBoundary)
     {
         var collider = walkSurface ? walkSurface.GetComponent<MeshCollider>() : null;
         if (!collider || !collider.sharedMesh)
             throw new InvalidOperationException("Missing the spiral stair walk surface mesh.");
 
-        // The geometry is zero-based. Treads 47–49 span boundaries 46–49.
-        const int firstBoundary = 46;
-        const int lastBoundary = 49;
         const float tolerance = .001f;
         const float lowPadding = .05f;
         const float highPadding = 1.75f;
-        const float startY = firstBoundary * SpiralBathhouseGeometry.Rise;
-        const float endY = lastBoundary * SpiralBathhouseGeometry.Rise;
+        float startY = firstBoundary * SpiralBathhouseGeometry.Rise;
+        float endY = lastBoundary * SpiralBathhouseGeometry.Rise;
         float heading = (SpiralBathhouseGeometry.StepAngle(firstBoundary) +
             SpiralBathhouseGeometry.StepAngle(lastBoundary)) * .5f;
         var tangent = SpiralBathhouseGeometry.Polar(1f, heading + Mathf.PI * .5f, 0f);
@@ -102,7 +134,7 @@ public static class SpiralEyeGazeAuthoring
             .Select(vertex => inverseRotation * (walkSurface.TransformPoint(vertex) - origin))
             .ToArray();
         if (corners.Length == 0)
-            throw new InvalidOperationException("The walk surface is missing the vertices for treads 47–49.");
+            throw new InvalidOperationException($"The walk surface is missing vertices between {firstBoundary} and {lastBoundary}.");
 
         var bounds = new Bounds(corners[0], Vector3.zero);
         foreach (var corner in corners)

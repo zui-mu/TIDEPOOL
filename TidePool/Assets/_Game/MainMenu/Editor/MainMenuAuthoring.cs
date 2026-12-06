@@ -160,6 +160,7 @@ public static class MainMenuAuthoring
         module.trackedDeviceOrientation = references["TrackedDeviceOrientation"];
         events.SetActive(true);
 
+        GameSettingsAuthoring.Install(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new InvalidOperationException("Could not save " + ScenePath);
 

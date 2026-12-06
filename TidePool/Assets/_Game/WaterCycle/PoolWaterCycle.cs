@@ -48,7 +48,7 @@ public sealed class PoolWaterCycle : MonoBehaviour
     }
     void Update()
     {
-        if (IsPresentingOpening) return;
+        if (IsPresentingOpening || TidePool.Settings.SettingsHost.BlocksGameplayInput) return;
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {

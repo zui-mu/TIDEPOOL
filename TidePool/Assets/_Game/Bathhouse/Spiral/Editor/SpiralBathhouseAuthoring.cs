@@ -49,6 +49,7 @@ public static class SpiralBathhouseAuthoring
         AddEntry(geometry, floor, wall);
         InstallFixtures(geometry, AddShowers(), wall, step);
         BathhouseWaterJetAuthoring.Apply(scene);
+        GameSettingsAuthoring.Install(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();
@@ -82,6 +83,7 @@ public static class SpiralBathhouseAuthoring
 
         InstallFixtures(geometry, showers, wall, stair);
         BathhouseWaterJetAuthoring.Apply(scene);
+        GameSettingsAuthoring.Install(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();

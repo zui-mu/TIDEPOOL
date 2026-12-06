@@ -145,6 +145,7 @@ public class PlayerMovement : MonoBehaviour
     }
     private void Update()
     {
+        if (TidePool.Settings.SettingsHost.BlocksGameplayInput) return;
         if (movementLockOwner)
         {
             IsGrounded = controller.enabled && controller.isGrounded;

@@ -40,7 +40,16 @@ namespace TidePool.MainMenu
         private bool managingAccount;
         private bool confirmingDelete;
         private bool loading;
+        private bool settingsOpen;
         private string presentationMessage = "";
+
+        public bool CanOpenSettings => !busy && !loading;
+
+        public void SetSettingsOpen(bool open)
+        {
+            settingsOpen = open;
+            ApplyControlState();
+        }
 
         public void Configure(InputField username, InputField password, InputField nickname, Text status,
             Text accountLabel, GameObject formPanel, GameObject accountPanel, Button login, Button register,
@@ -283,7 +292,7 @@ namespace TidePool.MainMenu
 
         private void ApplyControlState()
         {
-            bool available = !busy && !loading;
+            bool available = CanOpenSettings && !settingsOpen;
             bool signedIn = Accounts.Current != null;
             username.interactable = available && !signedIn;
             password.interactable = available;

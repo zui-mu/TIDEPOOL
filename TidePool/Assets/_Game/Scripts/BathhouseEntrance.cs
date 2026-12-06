@@ -11,10 +11,12 @@ public sealed class BathhouseEntrance : MonoBehaviour
     [SerializeField] private PoolWaterCycle waterCycle;
 
     private AsyncOperation loading;
+    public bool IsLoading => loading != null;
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!isActiveAndEnabled || loading != null || other != player || !waterCycle)
+        if (!isActiveAndEnabled || IsLoading || other != player || !waterCycle ||
+            TidePool.Settings.SettingsHost.BlocksGameplayInput)
             return;
 
         if (waterCycle.CurrentPhase != PoolWaterCycle.Phase.Filling ||

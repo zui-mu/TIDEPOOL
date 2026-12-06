@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using TidePool.Settings;
 
 // Changes a runtime-only copy of the volume. The cold daylight source profile is preserved.
 [DefaultExecutionOrder(920)]
@@ -18,6 +19,7 @@ public sealed class FloodAtmosphere : MonoBehaviour
     Vignette vignette;
     float initialExposure,initialVignette,initialSunIntensity;
     Color initialFilter,initialSunColor;
+    GameSettingsRuntime settings;
     void Awake()
     {
         if(!globalVolume)return;
@@ -28,6 +30,7 @@ public sealed class FloodAtmosphere : MonoBehaviour
         initialVignette=vignette.intensity.value;
         if(sun){initialSunColor=sun.color;initialSunIntensity=sun.intensity;}
     }
+    void Start() => settings = GameSettingsRuntime.Instance;
     void LateUpdate()
     {
         if(!cycle || adjustment==null)return;
@@ -45,7 +48,8 @@ public sealed class FloodAtmosphere : MonoBehaviour
     {
         Blend=value;
         if(adjustment==null)return;
-        adjustment.postExposure.Override(initialExposure-darkeningStops*value);
+        float offset = settings ? settings.Brightness : 0f;
+        adjustment.postExposure.Override(initialExposure-darkeningStops*value+offset);
         adjustment.colorFilter.Override(Color.Lerp(initialFilter,floodColor,value));
         vignette.intensity.Override(Mathf.Lerp(initialVignette,finalVignette,value));
         vignette.smoothness.Override(.6f);

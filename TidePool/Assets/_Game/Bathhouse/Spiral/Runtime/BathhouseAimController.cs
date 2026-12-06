@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TidePool.Settings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -73,8 +74,8 @@ namespace TidePool.Bathhouse
             var mouse = Mouse.current;
             bool swap = keyboard?.qKey.wasPressedThisFrame == true;
             bool exit = keyboard?.escapeKey.wasPressedThisFrame == true;
-            bool paused = Time.timeScale == 0;
-            bool canStand = !paused && movement.isActiveAndEnabled && !movement.IsMovementLocked &&
+            bool inputBlocked = Time.timeScale == 0 || SettingsHost.BlocksGameplayInput;
+            bool canStand = !inputBlocked && movement.isActiveAndEnabled && !movement.IsMovementLocked &&
                 capsule.enabled && aimArea.enabled && movement.HasMotionSample && movement.IsGrounded &&
                 movement.PlanarVelocity.sqrMagnitude < .035f * .035f && ContainsFeet();
             stillTime = canStand ? stillTime + Time.deltaTime : 0;
@@ -88,10 +89,10 @@ namespace TidePool.Bathhouse
             }
 
             // Handle cancellation before reading a click or crossing the committed animation frame.
-            if (swap || exit || paused || !canStand || !girl.animator.isActiveAndEnabled || !jet.isActiveAndEnabled ||
+            if (swap || exit || !canStand || !girl.animator.isActiveAndEnabled || !jet.isActiveAndEnabled ||
                 !movement.OwnsMovementInput(this) || !cameraFollow.OwnsShoulderView(this))
             {
-                End();
+                EndAim();
                 return;
             }
 
@@ -198,7 +199,7 @@ namespace TidePool.Bathhouse
             jet.Fire(view.ViewportPointToRay(new Vector3(.5f, .5f)));
         }
 
-        private void End()
+        internal void EndAim()
         {
             if (!IsAiming) return;
             state = AimState.Roaming;
@@ -213,15 +214,14 @@ namespace TidePool.Bathhouse
             if (girl && girl.animator) girl.animator.SetLayerWeight(aimLayer, 0f);
             if (reticle) reticle.SetActive(false);
             if (Cursor.lockState == CursorLockMode.Locked)
-            {
                 Cursor.lockState = previousLock;
-                Cursor.visible = previousCursorVisible;
-            }
+            // The editor can release the lock on Escape before the gameplay update.
+            Cursor.visible = previousCursorVisible;
         }
 
         private void OnDisable()
         {
-            End();
+            EndAim();
             if (hint) hint.SetActive(false);
         }
     }

@@ -22,11 +22,15 @@ public sealed class PoolLetterPickup : MonoBehaviour
     {
         if(envelopeVisual) envelopeVisual.SetActive(IsRevealed);
         if(revealLight) revealLight.enabled=IsRevealed;
+        if(TidePool.Settings.SettingsHost.BlocksGameplayInput) return;
         var keyboard=Keyboard.current;
         if(keyboard==null) return;
         if(IsReading)
         {
-            if(keyboard.eKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame) CloseLetter();
+            if(keyboard.eKey.wasPressedThisFrame ||
+                (keyboard.escapeKey.wasPressedThisFrame &&
+                 !TidePool.Settings.SettingsHost.HandlesLetterEscape(gameObject.scene)))
+                CloseLetter();
             return;
         }
         if(keyboard.eKey.wasPressedThisFrame) TryPickUp();

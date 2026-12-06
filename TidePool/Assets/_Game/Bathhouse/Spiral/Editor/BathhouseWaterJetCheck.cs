@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using TidePool.Bathhouse;
+using TidePool.Settings;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -148,6 +149,8 @@ public static class BathhouseWaterJetCheck
             var player = Object.FindAnyObjectByType<PlayerMovement>();
             var aim = player.GetComponent<BathhouseAimController>();
             var jet = player.GetComponent<BathhouseWaterJet>();
+            var settingsHost = SettingsHost.FindInScene<SettingsHost>(player.gameObject.scene);
+            Require(settingsHost, "The real bathhouse scene owns the shared settings panel.");
             var reaction = Object.FindAnyObjectByType<SpiralEyeWaterReaction>();
             using var serialized = new SerializedObject(reaction);
             var tear = (Transform)serialized.FindProperty("tear").objectReferenceValue;
@@ -155,6 +158,7 @@ public static class BathhouseWaterJetCheck
             camera = Camera.main;
             float originalFov = camera.fieldOfView;
             var originalCursor = Cursor.lockState;
+            bool originalCursorVisibility = Cursor.visible;
             double inputDeadline = EditorApplication.timeSinceStartup + 5;
             while (!sawKeyboard && EditorApplication.timeSinceStartup < inputDeadline)
             {
@@ -165,6 +169,8 @@ public static class BathhouseWaterJetCheck
             Press();
             for (int i = 0; i < 8; i++) yield return null;
             Require(player.IsGrounded, "The player starts on the existing stair collision.");
+            Require(UsesEffectsMixer(jet) && UsesEffectsMixer(reaction),
+                "The recorded water and impact sources both use the shared Effects mixer group.");
 
             Press(Key.Q);
             yield return null;
@@ -219,8 +225,19 @@ public static class BathhouseWaterJetCheck
             yield return null;
             Press();
             for (int i = 0; i < 9; i++) yield return null;
-            Require(!aim.IsAiming && Mathf.Abs(camera.fieldOfView - originalFov) < .1f &&
+            Require(!aim.IsAiming && !settingsHost.IsOpen, "The first Esc must close aim and leave settings closed.");
+            Require(Mathf.Abs(camera.fieldOfView - originalFov) < .1f &&
                 HorizontalDistance(planted, player.transform.position) < .025f, "Esc exits in place and restores the roam lens.");
+            Press(Key.Escape);
+            yield return null;
+            Require(settingsHost.IsOpen && Time.timeScale == 0f, "A second Esc opens and pauses the shared settings panel.");
+            Press();
+            yield return null;
+            Press(Key.Escape);
+            yield return null;
+            Require(!settingsHost.IsOpen && Time.timeScale > 0f, "Esc closes settings and resumes normal movement.");
+            Press();
+            yield return null;
             Press(Key.W);
             for (int i = 0; i < 14; i++) yield return null;
             Press();
@@ -276,11 +293,26 @@ public static class BathhouseWaterJetCheck
             Require(aim.IsReady && jet.ShotsFired == afterRayChecks, "Held click does not fire when a fresh aim settles.");
             Click(false);
             yield return null;
-            Time.timeScale = 0;
+            Require(settingsHost.TryOpen() && !aim.IsAiming && !player.IsMovementInputSuppressed &&
+                Time.timeScale == 0 && Cursor.visible, "Opening settings while aimed releases the aim before taking the cursor.");
+            Click(true);
+            Press(Key.Q);
             yield return null;
-            Require(!aim.IsAiming && !player.IsMovementInputSuppressed && Time.timeScale == 0,
-                "A pause cancels aim while leaving the pause owner in control of time.");
-            Time.timeScale = 1;
+            Require(!aim.IsAiming && jet.ShotsFired == afterRayChecks, "An open settings panel blocks Q and left click.");
+            Press();
+            Click(false);
+            yield return null;
+            Press(Key.Escape, Key.Q);
+            Click(true);
+            yield return null;
+            Require(!settingsHost.IsOpen && !aim.IsAiming && Time.timeScale > 0 && jet.ShotsFired == afterRayChecks,
+                $"Closing settings restores roaming and consumes aim and fire input. " +
+                $"Settings={settingsHost.IsOpen}, aim={aim.IsAiming}, timeScale={Time.timeScale}, shots={jet.ShotsFired}/{afterRayChecks}.");
+            Require(Cursor.lockState == originalCursor && Cursor.visible == originalCursorVisibility,
+                $"Closing settings restores the roam cursor. Lock={Cursor.lockState}/{originalCursor}, " +
+                $"visible={Cursor.visible}/{originalCursorVisibility}.");
+            Press();
+            Click(false);
             for (int i = 0; i < 10; i++) yield return null;
             Press(Key.Q);
             yield return null;
@@ -345,6 +377,13 @@ public static class BathhouseWaterJetCheck
             Time.captureDeltaTime = previousCapture;
             Time.timeScale = 1;
         }
+    }
+
+    private static bool UsesEffectsMixer(Component component)
+    {
+        using var binding = new SerializedObject(component);
+        var source = binding.FindProperty("source").objectReferenceValue as AudioSource;
+        return source && source.outputAudioMixerGroup && source.outputAudioMixerGroup.name == "Effects";
     }
 
     private static void CheckRayPaths(PlayerMovement player, BathhouseWaterJet jet, SpiralEyeWaterReaction reaction)

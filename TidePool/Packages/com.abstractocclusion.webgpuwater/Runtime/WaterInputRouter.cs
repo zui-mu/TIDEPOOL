@@ -41,6 +41,7 @@ namespace AbstractOcclusion.WebGpuWater
         Vector3 _prevWorld;      // last world-space ripple point during a drag
         WaterVolume _dragBody;   // body being rippled this drag
         bool _forceDrop;
+        bool _waitForPointerRelease;
 
         internal WaterInputRouter(WaterVolume owner)
         {
@@ -49,8 +50,30 @@ namespace AbstractOcclusion.WebGpuWater
 
         internal void Update()
         {
+            if (WaterVolume.SceneInputBlocked?.Invoke() == true)
+            {
+                _mode = PointerMode.None;
+                _dragBody = null;
+                _forceDrop = false;
+                _waitForPointerRelease = PointerHeld();
+                return;
+            }
+
             HandleKeys();
+            if (_waitForPointerRelease)
+            {
+                _waitForPointerRelease = PointerHeld();
+                return;
+            }
             HandleMouse();
+        }
+
+        static bool PointerHeld()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Touchscreen.current?.primaryTouch.press.isPressed == true) return true;
+#endif
+            return MouseHeld();
         }
 
         Ray PixelRay(Vector2 p) => _owner.targetCamera.ScreenPointToRay(new Vector3(p.x, p.y, 0f));

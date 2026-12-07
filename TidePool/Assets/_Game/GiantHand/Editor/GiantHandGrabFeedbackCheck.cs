@@ -121,6 +121,31 @@ namespace TidePool.GiantHand.Editor
             MoveFixture(capsule, spawn);
             grasp.enabled = true;
 
+            using (var doorwayState = new SerializedObject(grasp))
+            {
+                var doorway = (Transform)doorwayState.FindProperty("protectedDoorway").objectReferenceValue;
+                Check(doorway && Mathf.Abs(doorway.position.z - 54.22f) < .1f, "The grasp boundary is bound to the scene doorway.");
+                var phase = doorwayState.FindProperty("phase");
+                float reachDeadline = Time.time + 8f;
+                doorwayState.Update();
+                while (phase.enumNames[phase.enumValueIndex] != "Reach" && Time.time < reachDeadline)
+                {
+                    yield return null;
+                    doorwayState.Update();
+                }
+                Check(phase.enumNames[phase.enumValueIndex] == "Reach", "The hall can start a real grab attempt.");
+                MoveFixture(capsule, new Vector3(7.2f, 1.02f, doorway.position.z + .1f));
+                for (int frame = 0; frame < 120; frame++)
+                {
+                    yield return null;
+                    doorwayState.Update();
+                    string state = phase.enumNames[phase.enumValueIndex];
+                    Check((state == "Return" || state == "Idle") && feedback.CurrentHealth == 100 &&
+                        !movement.IsMovementLockedBy(grasp), "Entering the doorway cancels the reach and prevents new grabs.");
+                }
+                MoveFixture(capsule, spawn);
+            }
+
             float previousGrab = 0f;
             for (int capture = 1; capture <= 4; capture++)
             {

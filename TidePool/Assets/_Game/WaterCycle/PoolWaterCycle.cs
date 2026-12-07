@@ -137,7 +137,7 @@ public sealed class PoolWaterCycle : MonoBehaviour
     }
     void OnGUI()
     {
-        if (IsPresentingOpening || !showHints) return;
+        if (IsPresentingOpening || !showHints || (letter && letter.IsReading)) return;
         if (hintStyle == null) hintStyle = new GUIStyle(GUI.skin.label) { fontSize = 19, alignment = TextAnchor.MiddleCenter, wordWrap = true };
         string text = "";
         if (CurrentPhase == Phase.Pool && PlayerInRange()) text = "E  -  Drain the pool";

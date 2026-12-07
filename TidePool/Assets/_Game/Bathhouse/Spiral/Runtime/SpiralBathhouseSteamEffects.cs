@@ -15,6 +15,26 @@ internal static class SpiralBathhouseSteamEffects
         return root;
     }
 
+    internal static void CreateCeilingCloud(Transform parent, Material steam, Vector3 origin, float upperHeight)
+    {
+        CreatePocket(parent, steam, new SpiralBathhouseSteam.Pocket
+        {
+            position = origin + new Vector3(-.65f, upperHeight + 2.16f, .32f),
+            spread = new Vector3(3.8f, .64f, 3.1f),
+            size = new Vector2(1.8f, 3.8f),
+            rate = 4.1f,
+            opacity = .24f
+        }, 65);
+        CreatePocket(parent, steam, new SpiralBathhouseSteam.Pocket
+        {
+            position = origin + new Vector3(1.16f, upperHeight + 2.34f, -.68f),
+            spread = new Vector3(2.9f, .42f, 2.72f),
+            size = new Vector2(2.4f, 4.1f),
+            rate = 3.4f,
+            opacity = .20f
+        }, 66);
+    }
+
     private static void CreatePocket(Transform parent, Material material, SpiralBathhouseSteam.Pocket pocket, int index)
     {
         var system = NewSystem(parent, material, "Steam pocket " + (index + 1), pocket.position, 43 + index * 32);
@@ -50,9 +70,9 @@ internal static class SpiralBathhouseSteamEffects
         Start(system, 8f);
     }
 
-    internal static ParticleSystem CreateShowerStream(Transform parent, Material material)
+    internal static ParticleSystem CreateShowerStream(Transform parent, Material material, int index)
     {
-        var system = NewSystem(parent, material, "Walking shower stream", parent.position, 221);
+        var system = NewSystem(parent, material, $"Shower spray {index + 1:00}", parent.position, 221 + index * 17);
         system.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
         var main = system.main;
         main.maxParticles = 140;
@@ -73,9 +93,9 @@ internal static class SpiralBathhouseSteamEffects
         return system;
     }
 
-    internal static ParticleSystem CreateShowerSplash(Transform parent, Material material)
+    internal static ParticleSystem CreateShowerSplash(Transform parent, Material material, int index, string label)
     {
-        var system = NewSystem(parent, material, "Walking shower splash", parent.position, 457);
+        var system = NewSystem(parent, material, $"{label} {index + 1:00}", parent.position, 457 + index * 23);
         system.transform.rotation = Quaternion.LookRotation(Vector3.up, Vector3.back);
         var main = system.main;
         main.maxParticles = 26;
@@ -92,7 +112,40 @@ internal static class SpiralBathhouseSteamEffects
         return system;
     }
 
-    private static ParticleSystem NewSystem(Transform parent, Material material, string name, Vector3 position, int seed)
+    internal static ParticleSystem CreateRunoffDroplets(Transform parent, Material material, Vector3 origin,
+        Vector3 velocity, float lifetime, int seed)
+    {
+        var system = NewSystem(parent, material, "Runoff droplets " + seed, origin, seed);
+        system.transform.rotation = Quaternion.LookRotation(velocity.normalized, Vector3.right);
+        var main = system.main;
+        main.startLifetime = lifetime;
+        main.startSpeed = velocity.magnitude;
+        main.gravitySource = ParticleSystemGravitySource.Physics3D;
+        main.gravityModifier = Gravity / Mathf.Abs(Physics.gravity.y);
+        main.startSize = new ParticleSystem.MinMaxCurve(.013f, .042f);
+        main.startColor = new ParticleSystem.MinMaxGradient(
+            new Color(.72f, .68f, .73f, .19f), new Color(.97f, .94f, .98f, .52f));
+        main.maxParticles = 80;
+        var shape = system.shape;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.radius = .035f;
+        shape.angle = 4.5f;
+        var emission = system.emission;
+        float rate = 18f + 6.5f * Mathf.Sin(seed);
+        emission.rateOverTime = rate;
+        var burst = new ParticleSystem.Burst(.14f, (short)2, (short)5, 8, .39f);
+        burst.probability = .55f;
+        emission.SetBursts(new[] { burst });
+        var renderer = system.GetComponent<ParticleSystemRenderer>();
+        renderer.renderMode = ParticleSystemRenderMode.Stretch;
+        renderer.velocityScale = .040f;
+        renderer.lengthScale = 2.4f;
+        system.gameObject.SetActive(true);
+        system.Play(withChildren: false);
+        return system;
+    }
+
+    internal static ParticleSystem NewSystem(Transform parent, Material material, string name, Vector3 position, int seed)
     {
         var node = new GameObject(name);
         node.SetActive(false);

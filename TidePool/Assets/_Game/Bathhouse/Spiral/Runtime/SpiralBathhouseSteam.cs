@@ -30,6 +30,7 @@ public sealed class SpiralBathhouseSteam : MonoBehaviour
     [SerializeField] private Color upperFog = new Color(.61f, .48f, .58f);
     [SerializeField] private Material steamMaterial;
     [SerializeField] private Material showerMaterial;
+    [SerializeField, Min(0f)] private float showerOpenDelay = .8f;
     [SerializeField] private Pocket[] pockets = Array.Empty<Pocket>();
     [SerializeField] private Shower[] showers = Array.Empty<Shower>();
 
@@ -40,6 +41,9 @@ public sealed class SpiralBathhouseSteam : MonoBehaviour
     private FogMode previousMode;
     private Color previousColor;
     private float previousDensity;
+
+    public bool IsPlayerUnderWater => isActiveAndEnabled && playerBody && playerBody.enabled &&
+        SceneManager.GetActiveScene() == gameObject.scene && showerFlow != null && showerFlow.IsWetting(playerBody.bounds);
 
     public void Configure(CharacterController player, float topHeight, Material steam, Material water,
         Pocket[] steamPockets, Shower[] runningShowers)
@@ -55,18 +59,19 @@ public sealed class SpiralBathhouseSteam : MonoBehaviour
     private void Awake()
     {
         effects = SpiralBathhouseSteamEffects.CreatePockets(transform, steamMaterial, pockets);
-        showerFlow = new SpiralBathhouseShowerFlow(transform, showerMaterial, showers);
+        SpiralBathhouseSteamEffects.CreateCeilingCloud(effects.transform, steamMaterial, transform.position, upperHeight);
+        Transform geometry = null;
+        foreach (var root in gameObject.scene.GetRootGameObjects())
+            if (root.name == "Spiral Bathhouse Geometry") { geometry = root.transform; break; }
+        var treads = geometry ? geometry.Find("Spiral Stair Walk Surface").GetComponent<MeshCollider>() : null;
+        var tiles = geometry ? geometry.Find("Spiral Stair Treads").GetComponent<Renderer>() : null;
+        showerFlow = new SpiralBathhouseShowerFlow(transform, showerMaterial, showers, showerOpenDelay, treads, tiles);
     }
 
     private void OnEnable()
     {
         SceneManager.activeSceneChanged += OnActiveSceneChanged;
-        if (effects && !effects.activeSelf)
-        {
-            effects.SetActive(true);
-            foreach (var system in effects.GetComponentsInChildren<ParticleSystem>())
-                system.Play(withChildren: false);
-        }
+        SetEffectsVisible(SceneManager.GetActiveScene() == gameObject.scene);
         ApplyFog();
     }
 
@@ -75,23 +80,24 @@ public sealed class SpiralBathhouseSteam : MonoBehaviour
         if (!playerBody || SceneManager.GetActiveScene() != gameObject.scene)
             return;
         ApplyFog();
-        if (playerBody.enabled)
-        {
-            Bounds bounds = playerBody.bounds;
-            showerFlow.Update(bounds.center - Vector3.up * bounds.extents.y);
-        }
-        else
-        {
-            showerFlow.Close();
-        }
+        Bounds bounds = playerBody.bounds;
+        showerFlow.Update(playerBody.enabled ? bounds.center - Vector3.up * bounds.extents.y : (Vector3?)null);
     }
 
     private void OnActiveSceneChanged(Scene previous, Scene current)
     {
-        if (current == gameObject.scene)
-            ApplyFog();
-        else
-            showerFlow?.Close();
+        SetEffectsVisible(current == gameObject.scene);
+        if (current == gameObject.scene) ApplyFog();
+    }
+
+    private void SetEffectsVisible(bool visible)
+    {
+        showerFlow?.SetVisible(visible);
+        if (!effects || effects.activeSelf == visible) return;
+        effects.SetActive(visible);
+        if (visible)
+            foreach (var system in effects.GetComponentsInChildren<ParticleSystem>())
+                system.Play(withChildren: false);
     }
 
     private void ApplyFog()
@@ -118,8 +124,7 @@ public sealed class SpiralBathhouseSteam : MonoBehaviour
     private void OnDisable()
     {
         SceneManager.activeSceneChanged -= OnActiveSceneChanged;
-        showerFlow?.Close();
-        if (effects) effects.SetActive(false);
+        SetEffectsVisible(false);
         if (capturedFog && SceneManager.GetActiveScene() == gameObject.scene)
         {
             RenderSettings.fog = previousFog;
@@ -129,4 +134,5 @@ public sealed class SpiralBathhouseSteam : MonoBehaviour
         }
         capturedFog = false;
     }
+
 }

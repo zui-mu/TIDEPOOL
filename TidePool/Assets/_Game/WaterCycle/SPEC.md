@@ -20,11 +20,13 @@ PoolWaterCycle 拥有场景的水位流程，不重写外部水包的波浪模�
 
 TryInteract、BeginFloodFromLetter、ResetSequence 和 CurrentPhase／Elapsed／WaterHeight 是流程表面。UnityEvent 为扩展点，不表示已有监听者；其他系统读取状态不应各自改写流程阶段。
 
-PoolLetterPickup 处理拾取、阅读和临时暂停玩家／相机，关闭时恢复原 enabled 状态；阅读时水位仍推进。重置先清玩家运动再复位出生位置；与抓取锁或阅读暂停交错时不能假定所有恢复已验证。
+PoolLetterPickup 处理拾取、阅读和临时暂停玩家／相机。只有玩家可自由移动且游戏输入可用时才拾取，巨手搬运、瞄准或设置持有输入时保留原控制权和水位阶段。关闭信件时恢复原 enabled 状态，阅读时水位仍推进。重置先清玩家运动再复位出生位置。
+
+展开后的信纸使用独立屏幕画布和不透明底纸，正文在水位继续变化时保持可读。拾取提示仍跟随角色距离，读信时暂停背景的水位操作提示。
 
 [澡堂入口信件](../Bathhouse/Spiral/SPEC.md#入口信件)复用信封和阅读版式，通过本关角色引用触发独立的拾取与阅读。
 
-CeilingSeepage 按流程产生滴水并调用水包 AddRipple；FloodSurfaceState、FloodAtmosphere 负责湿润与氛围表现，不决定抓取成功或移动算法。DryRegionCameraGuard 在普通相机后处理干区相机位置及显隐。
+CeilingSeepage 按流程产生滴水并调用水包 AddRipple；FloodSurfaceState、FloodAtmosphere 负责湿润与氛围表现，不决定抓取成功或移动算法。正式泳池门外停用旧的方形干区，水、滴水和常规相机连续经过门前。干区相机保护只在启用了干区的场景内修正镜头与显隐。
 
 ## 参数与验证限制
 

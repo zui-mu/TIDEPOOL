@@ -151,7 +151,10 @@ public static class BathhouseWaterJetCheck
             var jet = player.GetComponent<BathhouseWaterJet>();
             var settingsHost = SettingsHost.FindInScene<SettingsHost>(player.gameObject.scene);
             Require(settingsHost, "The real bathhouse scene owns the shared settings panel.");
-            var reaction = Object.FindAnyObjectByType<SpiralEyeWaterReaction>();
+            var reaction = GameObject.Find("Main eye water target").GetComponent<SpiralEyeWaterReaction>();
+            var ceilingRain = GameObject.Find("Ceiling tear rain").GetComponent<ParticleSystem>();
+            Require(!ceilingRain.isEmitting && ceilingRain.emission.rateOverTime.constant == 0f,
+                "Clouds start without active tear rain.");
             using var serialized = new SerializedObject(reaction);
             var tear = (Transform)serialized.FindProperty("tear").objectReferenceValue;
             float hangingY = tear.position.y;
@@ -234,9 +237,20 @@ public static class BathhouseWaterJetCheck
             }
             float lowestTear = hangingY;
             bool capturedStream = false;
+            var horizontalMark = (RectTransform)reticle.transform.Find("Horizontal");
+            bool aligned = false;
             for (int i = 0; i < 42; i++)
             {
                 lowestTear = Mathf.Min(lowestTear, tear.position.y);
+                if (waterLine.enabled && horizontalMark.gameObject.activeInHierarchy &&
+                    Vector3.Distance(waterLine.GetPosition(1), jet.LastEndpoint) < .001f)
+                {
+                    Vector2 projectedHit = camera.WorldToScreenPoint(jet.LastEndpoint);
+                    Vector2 mark = RectTransformUtility.WorldToScreenPoint(camera, horizontalMark.position);
+                    Require(Vector2.Distance(projectedHit, mark) < 1.5f,
+                        $"The visible reticle shares the impact pixel. Reticle={mark}, hit={projectedHit}.");
+                    aligned = true;
+                }
                 if (!capturedStream && waterLine.enabled &&
                     Vector3.Distance(waterLine.GetPosition(0), waterLine.GetPosition(1)) > .6f)
                 {
@@ -254,6 +268,10 @@ public static class BathhouseWaterJetCheck
                 $"Rapid clicks create one main-eye hit. Shots={jet.ShotsFired}, hits={jet.TargetHits}, impact={jet.LastImpact?.name}.");
             Require(hangingY - lowestTear > .6f, "The intended tear drops independently of the globe.");
             Require(capturedStream, "An actual frame contains the aimed water stream.");
+            Require(aligned, "The real shot reaches a visible reticle at its impact point.");
+            Require(ceilingRain.isEmitting && ceilingRain.particleCount > 0 &&
+                ceilingRain.emission.rateOverTime.constant > 0f && ceilingRain.transform.position.y > 24f,
+                "The first hit starts falling crystals in the central ceiling cloud.");
             Press(Key.Escape);
             yield return null;
             Press();
@@ -397,6 +415,8 @@ public static class BathhouseWaterJetCheck
             Click(false);
             var wholeStair = CheckShootingAlongStair(reloaded);
             while (wholeStair.MoveNext()) yield return wholeStair.Current;
+            var finale = CheckFinale(reloaded);
+            while (finale.MoveNext()) yield return finale.Current;
         }
         finally
         {
@@ -413,6 +433,169 @@ public static class BathhouseWaterJetCheck
             Time.captureDeltaTime = previousCapture;
             Time.timeScale = 1;
         }
+    }
+
+    private static IEnumerator CheckFinale(PlayerMovement player)
+    {
+        var jet = player.GetComponent<BathhouseWaterJet>();
+        var body = player.GetComponent<CharacterController>();
+        var finale = Object.FindAnyObjectByType<BathhouseFinale>();
+        var counter = finale.transform.Find("Eyes hit and remaining").GetComponent<Text>();
+        var letter = GameObject.Find("Bathhouse Finale Letter").GetComponent<PoolLetterPickup>();
+        var settings = Object.FindAnyObjectByType<SettingsHost>();
+        Require(counter.isActiveAndEnabled && counter.text == $"Eyes hit  {jet.TargetHits} / {jet.TargetCount}" && !finale.HasEnded,
+            "The hit / total counter is visible before reading the finale letter.");
+        var gazes = Object.FindObjectsByType<SpiralEyeGaze>(FindObjectsSortMode.None);
+        var globes = GameObject.Find("Eye Tear Chandelier").transform.Cast<Transform>()
+            .Where(globe => globe.name.StartsWith("WallEye pendant ", StringComparison.Ordinal)).ToArray();
+        var targets = Object.FindObjectsByType<SpiralEyeWaterReaction>(FindObjectsSortMode.None);
+        Require(globes.Length == 13 && gazes.Length == 7 && targets.Length == gazes.Length && jet.TargetCount == targets.Length,
+            "There is exactly one target for each of the seven tracking pendants.");
+        var target = GameObject.Find("WallEye pendant 13 water target").GetComponent<SpiralEyeWaterReaction>();
+        if (target.IsPacified)
+            target = targets.First(item => item.name != "Main eye water target" && !item.IsPacified);
+        using var binding = new SerializedObject(target);
+        var gaze = (SpiralEyeGaze)binding.FindProperty("gaze").objectReferenceValue;
+        var tear = (Transform)binding.FindProperty("tear").objectReferenceValue;
+        var step = (gaze.Globe.position.y - SpiralBathhouseChandelier.PendantHeightAboveTread) / SpiralBathhouseGeometry.Rise;
+        PlaceFeet(body, StairPoint(step));
+        for (int i = 0; i < 12; i++) yield return null;
+        var hand = player.GetComponent<GirlPlayerAnimation>().animator.GetBoneTransform(HumanBodyBones.RightHand);
+        var sight = new Ray(hand.position, (target.HitCollider.bounds.center - hand.position).normalized);
+        int hitBefore = jet.TargetHits;
+        var ceilingRain = GameObject.Find("Ceiling tear rain").GetComponent<ParticleSystem>();
+        float beforeRate = ceilingRain.emission.rateOverTime.constant;
+        float tearY = tear.position.y;
+        jet.Fire(sight);
+        jet.Fire(sight);
+        Require(target.IsPacified && jet.TargetHits == hitBefore + 1, "A non-main eye accepts one hit and ignores repeats.");
+        float lowest = tearY;
+        for (int i = 0; i < 26; i++)
+        {
+            lowest = Mathf.Min(lowest, tear.position.y);
+            yield return null;
+        }
+        Require(tearY - lowest > .5f &&
+            Vector3.Dot(gaze.Globe.forward, Vector3.ProjectOnPlane(gaze.Globe.position - body.bounds.center, Vector3.up).normalized) > .90f,
+            "The second eye turns away and uses the same falling tear effect.");
+        Require(Mathf.Approximately(ceilingRain.emission.rateOverTime.constant - beforeRate, hitBefore > 0 ? 2.75f : 3.95f),
+            "Another eye increases ceiling rain by one tier, including when the eye is shot twice.");
+        Require(tear.parent.Cast<Transform>().Any(drop =>
+            drop.name == "Second falling tear" &&
+            Vector3.ProjectOnPlane(drop.position - tear.position, Vector3.up).sqrMagnitude < .016f),
+            "The pacified eye has a second staggered luminous falling drop.");
+
+        PlaceFeet(body, letter.transform.position);
+        for (int i = 0; i < 8; i++) yield return null;
+        Require(player.IsGrounded && letter.letterText == "Dirty thoughts won't wash away. Keep going." &&
+            letter.transform.position.y > 22f && !finale.HasEnded, "The extended platform supports the character and correct letter.");
+        camera = Camera.main;
+        var cameraArea = Object.FindAnyObjectByType<BathhouseFinaleCameraTrigger>().GetComponent<BoxCollider>();
+        var prompts = finale.transform.Find("Jump prompts").gameObject;
+        Vector3 platformView = camera.transform.position;
+        Require(cameraArea.bounds.Contains(platformView) && !prompts.activeSelf,
+            $"The normal top-platform camera occupies the trigger before reading. Camera={platformView:F2}; area={cameraArea.bounds}.");
+        using var follow = new SerializedObject(camera.GetComponent<CameraFollow>());
+        var followTarget = follow.FindProperty("target");
+        var targetTransform = followTarget.objectReferenceValue;
+        followTarget.objectReferenceValue = null;
+        follow.ApplyModifiedPropertiesWithoutUndo();
+        camera.transform.position = platformView + Vector3.down * 12f;
+        Press(Key.E);
+        yield return null;
+        Require(letter.IsReading && !counter.gameObject.activeSelf, "Reading the top letter holds the character and hides the count.");
+        Press();
+        yield return null;
+        Press(Key.Escape);
+        yield return null;
+        Press();
+        for (int i = 0; i < 7; i++) yield return null;
+        Require(!letter.IsReading && !settings.IsOpen && counter.isActiveAndEnabled &&
+            counter.text == $"Eyes hit  {jet.TargetHits} / {jet.TargetCount}",
+            "Escape closes the finale letter and reveals the previously recorded hit count.");
+        Require(!prompts.activeSelf, "The player alone cannot trigger the prompts with the camera outside.");
+        camera.transform.position = platformView;
+        for (int i = 0; i < 24; i++) yield return null;
+        var words = prompts.GetComponentsInChildren<Text>();
+        int openingWords = words.Count(word => word.canvasRenderer.GetAlpha() > .30f);
+        Require(prompts.activeSelf && words.Length >= 14 && words.All(word => word.fontStyle == FontStyle.Italic) &&
+            openingWords >= 1 && openingWords <= 4, "Camera entry starts with a sparse wave of italic English prompts.");
+        for (int i = 0; i < 108; i++) yield return null;
+        int layeredWords = words.Count(word => word.canvasRenderer.GetAlpha() > .30f);
+        Require(layeredWords >= 9 && words[0].canvasRenderer.GetAlpha() > .10f,
+            $"Early words should still fade as new lines fill the view. Visible={layeredWords}.");
+        Vector3 head = new Vector3(body.bounds.center.x, body.bounds.max.y - .15f, body.bounds.center.z);
+        Require(globes.All(globe => Vector3.Dot(globe.forward, (head - globe.position).normalized) > .98f) &&
+            gazes.All(eye => !eye.IsWatchingPlayer) && target.IsPacified && jet.TargetHits == hitBefore + 1,
+            "All thirteen pendants watch the player at the top, including the pacified eye, without restoring damage or changing hits.");
+        follow.Update();
+        follow.FindProperty("target").objectReferenceValue = targetTransform;
+        follow.ApplyModifiedPropertiesWithoutUndo();
+
+        camera = Camera.main;
+        Vector3 inward = -Vector3.ProjectOnPlane(body.transform.position, Vector3.up).normalized;
+        float yaw = Quaternion.LookRotation(inward).eulerAngles.y;
+        float correction = Mathf.DeltaAngle(camera.transform.eulerAngles.y, yaw);
+        mouseInput = new MouseState { delta = new Vector2(correction / .15f, 0f) }.WithButton(MouseButton.Right);
+        yield return null;
+        Click(false);
+        yield return null;
+        uint jumps = player.JumpLaunchSequence;
+        Press(Key.W, Key.Space);
+        yield return null;
+        Press(Key.W);
+        for (int i = 0; i < 55 && body.bounds.min.y > SpiralBathhouseGeometry.TopY - .8f; i++)
+            yield return null;
+        Press();
+        Require(player.JumpLaunchSequence > jumps && body.bounds.min.y < SpiralBathhouseGeometry.TopY - .8f &&
+            !finale.HasEnded && prompts.activeSelf, "The prompts remain in the air without ending the level.");
+        head = new Vector3(body.bounds.center.x, body.bounds.max.y - .15f, body.bounds.center.z);
+        Require(globes.All(globe => Vector3.Dot(globe.forward, (head - globe.position).normalized) > .94f),
+            "Pendants keep following the character as they fall.");
+        Debug.Log($"BATHHOUSE FINALE FALL: body {body.bounds.center:F2}, grounded={player.IsGrounded}.");
+        for (int i = 0; i < 120 && !finale.HasEnded; i++) yield return null;
+        Require(finale.HasEnded && body.bounds.min.y < .25f && !player.enabled && !prompts.activeSelf &&
+            finale.transform.Find("Ending").gameObject.activeInHierarchy,
+            $"The ending waits for the player to land on the shaft floor. Position={body.bounds.center:F2}, " +
+            $"feet={body.bounds.min.y:F2}, grounded={player.IsGrounded}, ended={finale.HasEnded}.");
+        var upperLid = (RectTransform)finale.transform.Find("Ending/Upper eyelid");
+        var lowerLid = (RectTransform)finale.transform.Find("Ending/Lower eyelid");
+        bool sawClosing = false;
+        bool cutUnderBlack = false;
+        bool sawOpening = false;
+        for (int i = 0; i < 72; i++)
+        {
+            float cover = lowerLid.anchorMax.y + 1f - upperLid.anchorMin.y;
+            bool lookingUp = camera.transform.forward.y > .97f && camera.transform.position.y < .48f;
+            if (!cutUnderBlack && lookingUp)
+            {
+                Require(cover >= .999f, "The camera switches to floor level only behind fully opaque lids.");
+                cutUnderBlack = true;
+            }
+            if (!lookingUp && cover > .05f && cover < .95f) sawClosing = true;
+            if (lookingUp && cover > .05f && cover < .95f) sawOpening = true;
+            yield return null;
+        }
+        Require(sawClosing && cutUnderBlack && sawOpening && upperLid.anchorMin.y == 1f && lowerLid.anchorMax.y == 0f,
+            "The eyelids close from both edges, conceal the cut, then reopen.");
+        Vector3 cameraToCloud = (ceilingRain.transform.position - camera.transform.position).normalized;
+        Require(Vector3.Dot(camera.transform.forward, cameraToCloud) > .995f && ceilingRain.particleCount > 0,
+            "The fully open reveal faces the active ceiling tears.");
+        Require(globes.All(globe => Vector3.Dot(globe.forward, (camera.transform.position - globe.position).normalized) > .98f),
+            "All thirteen eyes look directly at the ground-level camera after it opens.");
+        int framedEyes = globes.Count(globe =>
+        {
+            Vector3 point = camera.WorldToViewportPoint(globe.position);
+            return point.z > 0f && point.x > .02f && point.x < .98f && point.y > .02f && point.y < .98f;
+        });
+        Require(framedEyes >= 10, $"The ground-level composition should visibly frame the gaze of the hanging eyes. Framed={framedEyes}.");
+        string output = "Logs/BathhouseTearRain";
+        Directory.CreateDirectory(output);
+        SpiralBathhouseAuthoring.Capture(camera, Path.Combine(output, "ending-ceiling.png"),
+            camera.transform.position, ceilingRain.transform.position, camera.fieldOfView);
+        Debug.Log("BATHHOUSE TEAR REVEAL PASS: increasing crystal rain, two moving eyelids, concealed camera cut and open ceiling shot.");
+        Debug.Log($"BATHHOUSE FINALE GAZE PASS: {globes.Length} pendants watching, {framedEyes} framed, {layeredWords} visible layered prompts.");
+        Debug.Log($"BATHHOUSE FINALE PASS: {jet.TargetCount} targets, one-hit deduplication, top letter, counter and grounded ending.");
     }
 
     private static IEnumerator CheckShootingAlongStair(PlayerMovement player)

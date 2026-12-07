@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using TidePool.MainMenu;
+using TidePool.Settings;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -122,6 +123,12 @@ public static class GameSettingsFlowCheck
             // This lookup gives an actionable failure even before the settings runtime is implemented.
             Host(SceneManager.GetSceneByPath(Menu));
             foreach (object frame in ExerciseLogin()) yield return frame;
+            var runtime = GameSettingsRuntime.Instance;
+            AudioSource soundtrack = SessionMusic(runtime);
+            var optionalTrack = Resources.Load<AudioClip>(GameSettingsRuntime.LocalMusicResource);
+            Require(soundtrack && soundtrack.clip && soundtrack.loop && soundtrack.isPlaying && soundtrack.ignoreListenerPause &&
+                soundtrack.outputAudioMixerGroup.name == "Music" && (!optionalTrack || soundtrack.clip == optionalTrack),
+                "The login scene starts the looping session track on the Music bus.");
             foreach (object frame in ExerciseOpeningHandoff()) yield return frame;
 
             foreach (string path in new[] { Pool, Bathhouse })
@@ -133,8 +140,11 @@ public static class GameSettingsFlowCheck
                 Scene gameplay = SceneManager.GetActiveScene();
                 Require(gameplay.path == path && !SceneManager.GetSceneByPath(Menu).isLoaded,
                     "A direct level load does not depend on a login scene.");
+                Require(GameSettingsRuntime.Instance == runtime && SessionMusic(runtime) == soundtrack && soundtrack.isPlaying,
+                    "Gameplay uses the same playing soundtrack source started at login.");
                 var host = Host(gameplay);
                 LevelInput();
+                foreach (object frame in ExerciseGameplayGear(host)) yield return frame;
                 var cycle = FindIn<PoolWaterCycle>(gameplay);
                 if (path == Pool)
                 {
@@ -156,6 +166,7 @@ public static class GameSettingsFlowCheck
                 Require(IsOpen(host) && Time.timeScale == 0f &&
                     SceneManager.GetActiveScene().path == path,
                     "Cancelling the return keeps settings open and leaves the current level paused.");
+                Require(soundtrack.isPlaying, "The Music source keeps playing while gameplay is paused.");
                 int menuLoads = 0;
                 void CountMenu(Scene loaded, LoadSceneMode _) { if (loaded.path == Menu) menuLoads++; }
                 SceneManager.sceneLoaded += CountMenu;
@@ -167,6 +178,8 @@ public static class GameSettingsFlowCheck
                     foreach (object frame in ExerciseLogin()) yield return frame;
                     Require(menuLoads == 1 && !host && SceneManager.sceneCount == 2,
                         "A repeated return request loads exactly one new menu plus its additive pool.");
+                    Require(SessionMusic(GameSettingsRuntime.Instance) == soundtrack && soundtrack.isPlaying,
+                        "Returning to login preserves the original soundtrack source.");
                 }
                 finally
                 {
@@ -175,6 +188,7 @@ public static class GameSettingsFlowCheck
 
                 Debug.Log("Game settings flow checked " + path);
             }
+            Debug.Log($"SESSION MUSIC PASS: {soundtrack.clip.name}, looping Music source survives both levels and return to login.");
         }
         finally
         {
@@ -189,6 +203,9 @@ public static class GameSettingsFlowCheck
             input.backgroundBehavior = background;
         }
     }
+
+    private static AudioSource SessionMusic(GameSettingsRuntime runtime) =>
+        runtime.transform.Find("Session soundtrack").GetComponent<AudioSource>();
 
     private static IEnumerable ExerciseLogin()
     {
@@ -282,9 +299,33 @@ public static class GameSettingsFlowCheck
         yield return null;
     }
 
+    private static IEnumerable ExerciseGameplayGear(Component host)
+    {
+        var entryCanvas = host.transform.Find("Settings Entry");
+        var entry = entryCanvas.Find("Settings").GetComponent<Button>();
+        var gear = entry.transform.Find("Gear").GetComponent<Image>();
+        Require(gear && gear.isActiveAndEnabled && gear.sprite && gear.sprite.name == "BathhouseSettingsGear" &&
+            !gear.raycastTarget, "The upper-right gameplay button displays the illustrated gear without blocking input.");
+        Canvas.ForceUpdateCanvases();
+        Require(gear.canvasRenderer.GetColor().a > 0f && !gear.canvasRenderer.cull && gear.rectTransform.rect.width > 0f,
+            "The gameplay settings gear has visible canvas geometry.");
+
+        var center = RectTransformUtility.WorldToScreenPoint(null, gear.rectTransform.TransformPoint(gear.rectTransform.rect.center));
+        var pointer = new PointerEventData(EventSystem.current) { position = center, button = PointerEventData.InputButton.Left };
+        var hits = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(pointer, hits);
+        Require(hits.Count > 0 && hits[0].gameObject == entry.gameObject, "The gear center hits the settings button.");
+        ExecuteEvents.Execute(entry.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+        Require(IsOpen(host) && Time.timeScale == 0f, "Clicking the gear opens settings and pauses the bathhouse.");
+        Invoke(host, "Close");
+        yield return null;
+        Debug.Log($"GAMEPLAY SETTINGS GEAR PASS: {host.gameObject.scene.name}, sprite, canvas and click-through.");
+    }
+
     private static IEnumerable ReadBathhouseLetter(Scene scene, Component host, Keyboard keyboard)
     {
-        var letter = FindIn<PoolLetterPickup>(scene);
+        var letter = scene.GetRootGameObjects().Single(root => root.name == "Bathhouse Entrance Letter")
+            .GetComponent<PoolLetterPickup>();
         Require(letter && !letter.cycle && letter.envelopeVisual && letter.envelopeVisual.activeInHierarchy &&
             letter.letterText == "Please let me cry." && letter.IsRevealed,
             "The bathhouse has a visible, independent entrance letter with the approved line.");

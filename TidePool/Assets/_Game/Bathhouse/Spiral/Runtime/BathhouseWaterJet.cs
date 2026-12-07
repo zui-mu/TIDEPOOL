@@ -17,44 +17,36 @@ namespace TidePool.Bathhouse
         [SerializeField, Min(.001f)] private float width = .065f;
 
         private readonly RaycastHit[] hits = new RaycastHit[24];
+        private readonly Collider[] handContacts = new Collider[8];
         private Transform hand;
         private float streamTime;
         private Vector3 streamStart, streamEnd;
 
         public int ShotsFired { get; private set; }
         public int TargetHits { get; private set; }
+        public int TargetCount { get; private set; }
         public Collider LastImpact { get; private set; }
         public Vector3 LastEndpoint => streamEnd;
+        public bool IsWaterVisible => stream && stream.enabled;
+        internal Transform TearTemplate => target ? target.Tear : null;
 
         private void Awake()
         {
             if (animator && animator.isHuman) hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
             if (stream) stream.enabled = false;
+            if (target) TargetCount = target.transform.parent.GetComponentsInChildren<SpiralEyeWaterReaction>().Length;
+        }
+
+        public Vector3 PreviewEndpoint(Ray sight)
+        {
+            return Trace(sight, out _, out var end, out _) ? end : sight.GetPoint(range);
         }
 
         public void Fire(Ray sight)
         {
-            if (!isActiveAndEnabled || !hand || !stream) return;
-            Vector3 aim = FirstHit(sight, range, out var picked) ? picked.point : sight.GetPoint(range);
-            Vector3 direction = aim - hand.position;
-            float distance = direction.magnitude;
-            if (distance < .001f) return;
-
-            direction /= distance;
-            var fromHand = new Ray(hand.position, direction);
-            // Cover the short stretch from the palm too, so a near wall cannot be skipped.
-            float limit = Mathf.Min(range, distance + (picked.collider ? .012f : 0f));
-            var touching = FindHandObstruction(hand.position);
-            float end = 0f;
-            LastImpact = touching;
-            if (!touching)
-            {
-                bool blocked = FirstHit(fromHand, limit, out var impact);
-                end = blocked ? impact.distance : Mathf.Min(distance, range);
-                LastImpact = impact.collider;
-            }
-            streamStart = fromHand.GetPoint(Mathf.Min(handOffset, end));
-            streamEnd = fromHand.GetPoint(end);
+            if (!isActiveAndEnabled || !stream || !Trace(sight, out streamStart, out streamEnd, out var impact))
+                return;
+            LastImpact = impact;
             ShotsFired++;
 
             if (source && waterSound)
@@ -62,21 +54,57 @@ namespace TidePool.Bathhouse
                 source.transform.position = streamStart;
                 source.PlayOneShot(waterSound, .72f);
             }
-            if (LastImpact && target && target.isActiveAndEnabled && target.HitCollider == LastImpact)
-            {
+            if (impact && impact.TryGetComponent<SpiralEyeWaterReaction>(out var reaction) &&
+                reaction.HitCollider == impact && reaction.React())
                 TargetHits++;
-                target.React();
-            }
             streamTime = 0f;
             stream.enabled = true;
             Draw();
         }
 
+        private bool Trace(Ray sight, out Vector3 start, out Vector3 endpoint, out Collider collider)
+        {
+            start = endpoint = default;
+            collider = null;
+            if (!hand) return false;
+            Vector3 aim = FirstHit(sight, range, out var picked) ? picked.point : sight.GetPoint(range);
+            Vector3 direction = aim - hand.position;
+            float distance = direction.magnitude;
+            if (distance < .001f) return false;
+
+            direction /= distance;
+            var fromHand = new Ray(hand.position, direction);
+            // Cover the short stretch from the palm too, so a near wall cannot be skipped.
+            float limit = Mathf.Min(range, distance + (picked.collider ? .012f : 0f));
+            var touching = FindHandObstruction(hand.position);
+            float end = 0f;
+            collider = touching;
+            if (!touching)
+            {
+                bool blocked = FirstHit(fromHand, limit, out var impact);
+                end = blocked ? impact.distance : Mathf.Min(distance, range);
+                collider = impact.collider;
+            }
+            start = fromHand.GetPoint(Mathf.Min(handOffset, end));
+            endpoint = fromHand.GetPoint(end);
+            return true;
+        }
+
         private Collider FindHandObstruction(Vector3 origin)
         {
             // Raycasts omit colliders containing their origin. Check contact at the palm.
-            foreach (var item in Physics.OverlapSphere(origin, .01f, hitLayers, QueryTriggerInteraction.Ignore))
+            int count = Physics.OverlapSphereNonAlloc(origin, .01f, handContacts, hitLayers, QueryTriggerInteraction.Ignore);
+            var contacts = handContacts;
+            if (count == handContacts.Length)
+            {
+                contacts = Physics.OverlapSphere(origin, .01f, hitLayers, QueryTriggerInteraction.Ignore);
+                count = contacts.Length;
+            }
+            for (int i = 0; i < count; i++)
+            {
+                var item = contacts[i];
                 if (!item.transform.IsChildOf(transform)) return item;
+            }
             return null;
         }
 
@@ -96,7 +124,8 @@ namespace TidePool.Bathhouse
                 var hit = results[i];
                 var item = hit.collider;
                 if (!item || item.transform.IsChildOf(transform)) continue;
-                if (item.isTrigger && (!target || target.HitCollider != item)) continue;
+                if (item.isTrigger &&
+                    (!item.TryGetComponent<SpiralEyeWaterReaction>(out var reaction) || reaction.HitCollider != item)) continue;
                 if (hit.distance >= nearest) continue;
                 nearest = hit.distance;
                 closest = hit;

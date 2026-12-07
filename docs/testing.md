@@ -63,13 +63,15 @@ mkdir -p TidePool/Logs
 
 替换 executeMethod 可运行 `GirlPlayerIntegrationTest.RunBatch` 或 `GirlJumpSequenceRegression.RunBatch`，日志也分别命名。这些方法自行管理退出码；如长时间无结果，检查日志，不无限重复启动多个编辑器。
 
-`BathhouseFlowCheck.RunBatch` 进入 Play，验证门洞在非涨水阶段保持关闭，并从首关拾信后实际走入 `Bathhouse_Spiral_03`。使用图形设备运行，测试完成后自行退出。
+`BathhouseFlowCheck.RunBatch` 进入 Play，验证首关门前的旧干区已停用、门洞在非涨水阶段保持关闭，并从首关拾信后实际走入 `Bathhouse_Spiral_03`。使用图形设备运行，测试完成后自行退出。
 
 `SpiralBathhousePathCheck.Run` 打开已保存的第二关，检查粉砖圆井的碰撞、台阶至顶端平台的路线、花洒与装饰。通过 `-executeMethod SpiralBathhousePathCheck.Run -quit` 调用。`BuildPreviewAndRun` 会重新生成并保存场景，验证已保存的版本使用 `Run`。
 
+`SpiralBathhouseSteamCheck.RunBatch` 加载第二关验证花洒独立延迟、持续出水、贴砖水膜、台阶水滴落到井底、水汽随高度变化、直喷或径流与追视共同扣血，以及血量耗尽后的入口重生。`BathhouseWaterJetCheck.RunBatch` 键鼠实跑瞄准、命中、英文计数、障碍遮挡和设置交接。结局检查实际相机触发后字幕从稀疏变为叠加、十三颗悬眼追视角色与坠落路径、字幕随落地眨眼收起，以及睁眼后所有悬眼注视仰视镜头。两项 Play 检查均自管理退出。
+
 巨手同步检查也可由 `-executeMethod TidePool.GiantHand.Editor.GiantHandMathChecks.Run` 调用；该方法只抛断言／写日志，没有同类 Play 完成退出协议，自动化调用需单独检查日志和退出行为，不能混用上述测试的通过判据。
 
-`TidePool.GiantHand.Editor.GiantHandGrabFeedbackCheck.RunBatch` 打开正式泳池场景并自行退出。检查已保存的抓取节奏、抓中音效绑定，以及场景内单爪触碰、搬运暂停、伤害去重、致命抓取动作和入口重生。`GiantHandGrabFeedbackAuthoring.ApplyBatch` 是场景绑定入口，会保存场景，回归使用 `RunBatch`。
+`TidePool.GiantHand.Editor.GiantHandGrabFeedbackCheck.RunBatch` 打开正式泳池场景并自行退出。检查已保存的抓取节奏、抓中音效绑定，以及场景内单爪触碰、搬运暂停、伤害去重、致命抓取动作和入口重生。伸手途中把角色移入门槛后，检查收回、血量及移动锁。`GiantHandGrabFeedbackAuthoring.ApplyBatch` 是场景绑定入口，会保存场景，回归使用 `RunBatch`。
 
 ## 主菜单与账号
 
@@ -83,7 +85,7 @@ mkdir -p TidePool/Logs
 
 确定性套件不覆盖全部 GPU、异步回读、URP 画面或输入样例。旧 WaterSplashRange 使用旧 Input API，在当前新版输入设置下有兼容风险；包样例与第一方主场景分开验证。
 
-用 `PoolWaterCycleRegression.RunBatch` 在正式泳池验证排水、拾信、涨水及 R 重置。跨关测试使用上文的 `BathhouseFlowCheck.RunBatch`。旧池厅变体的水位、灯光和相机测试结果保存在 Development 供历史对照。
+用 `PoolWaterCycleRegression.RunBatch` 在正式泳池验证排水、拾信、涨水及 R 重置，并在水位变化的连续帧检查斜体正文和不透明纸面。跨关测试使用上文的 `BathhouseFlowCheck.RunBatch`。旧池厅变体的水位、灯光和相机测试结果保存在 Development 供历史对照。
 
 ## 文档、图与 Git 规则
 

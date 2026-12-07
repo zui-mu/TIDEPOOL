@@ -52,6 +52,7 @@ public static class SpiralBathhouseAuthoring
         SpiralBathhouseLetterAuthoring.Install(scene);
         GameSettingsAuthoring.Install(scene);
         SpiralBathhouseSteamAuthoring.Apply(scene);
+        BathhouseChallengeAuthoring.Apply(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();
@@ -88,6 +89,7 @@ public static class SpiralBathhouseAuthoring
         SpiralBathhouseLetterAuthoring.Install(scene);
         GameSettingsAuthoring.Install(scene);
         SpiralBathhouseSteamAuthoring.Apply(scene);
+        BathhouseChallengeAuthoring.Apply(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();
@@ -101,6 +103,7 @@ public static class SpiralBathhouseAuthoring
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         SpiralEyeGazeAuthoring.Install(scene);
         SpiralBathhouseSteamAuthoring.Apply(scene);
+        BathhouseChallengeAuthoring.Apply(scene);
         if (!EditorSceneManager.SaveScene(scene))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();
@@ -115,6 +118,7 @@ public static class SpiralBathhouseAuthoring
         var showers = scene.GetRootGameObjects().Single(root => root.name == "Showers Along the Spiral").transform;
         FitDryShowers(showers);
         BathhouseWaterJetAuthoring.Apply(scene);
+        BathhouseChallengeAuthoring.Apply(scene);
         if (!EditorSceneManager.SaveScene(scene))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();

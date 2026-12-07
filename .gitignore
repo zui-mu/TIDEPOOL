@@ -26,6 +26,9 @@
 .DS_Store
 Thumbs.db
 Desktop.ini
+# Local soundtrack
+/TidePool/Assets/_Game/Settings/Resources/TidePoolSettings/LocalSoundtrack/
+/TidePool/Assets/_Game/Settings/Resources/TidePoolSettings/LocalSoundtrack.meta
 # Local credentials and configuration
 .env
 .env.*

@@ -9,6 +9,7 @@ namespace TidePool.Settings
     public sealed class GameSettingsRuntime : MonoBehaviour
     {
         public const string MixerResource = "TidePoolSettings/GameAudio";
+        public const string LocalMusicResource = "TidePoolSettings/LocalSoundtrack/能指链条";
         public const string MasterParameter = "MasterVolume";
         public const string MusicParameter = "MusicVolume";
         public const string EffectsParameter = "EffectsVolume";
@@ -29,6 +30,7 @@ namespace TidePool.Settings
         private AudioSource music;
         private AudioSource ui;
         private AudioClip click;
+        private AudioClip generatedAmbience;
 
         public static GameSettingsRuntime Instance
         {
@@ -223,8 +225,8 @@ namespace TidePool.Settings
             instance = null;
             if (click)
                 Destroy(click);
-            if (music && music.clip)
-                Destroy(music.clip);
+            if (generatedAmbience)
+                Destroy(generatedAmbience);
         }
 
         private void ChangeAudio()
@@ -248,8 +250,11 @@ namespace TidePool.Settings
                 Debug.LogWarning("TidePool settings mixer has no Music group.", this);
                 return;
             }
-            music = CreateSource("Pool ambience", musicGroup);
-            music.clip = GameSettingsAudioSynth.CreateAmbience();
+            music = CreateSource("Session soundtrack", musicGroup);
+            var clip = Resources.Load<AudioClip>(LocalMusicResource);
+            if (!clip)
+                clip = generatedAmbience = GameSettingsAudioSynth.CreateAmbience();
+            music.clip = clip;
             music.loop = true;
             ui = CreateSource("Settings clicks", effectsGroup);
             click = GameSettingsAudioSynth.CreateClick();

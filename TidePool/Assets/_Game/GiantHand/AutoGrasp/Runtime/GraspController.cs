@@ -18,6 +18,8 @@ namespace TidePool.GiantHand.AutoGrasp
         [SerializeField] private CharacterController playerCapsule;
         [SerializeField] private PlayerMovement playerMovement;
         [SerializeField] private GiantHandGrabFeedback feedback;
+        [Tooltip("The forward side of this doorway plane is outside the hand's playable area.")]
+        [SerializeField] private Transform protectedDoorway;
         [Tooltip("Index, middle, ring, little, thumb.")]
         [SerializeField] private FingerLineView[] fingers = Array.Empty<FingerLineView>();
 
@@ -200,11 +202,13 @@ namespace TidePool.GiantHand.AutoGrasp
                 return;
 
             // Reading the pool letter pauses movement without removing the player binding.
-            bool playerCanBeTargeted = playerMovement.isActiveAndEnabled && playerCapsule.enabled &&
+            bool doorwayProtectsPlayer = playerCapsule.enabled && ReachedProtectedDoorway();
+            bool playerCanBeTargeted = !doorwayProtectsPlayer && playerMovement.isActiveAndEnabled && playerCapsule.enabled &&
                 (lockedPlayer || !feedback || feedback.CanBeGrabbed);
             if (!playerCanBeTargeted && phase != Phase.Idle && phase != Phase.Return)
             {
-                outcome = "Grasp paused: player controls unavailable";
+                outcome = doorwayProtectsPlayer ? "Grasp cancelled: player entered the doorway" :
+                    "Grasp paused: player controls unavailable";
                 BeginReturn();
             }
 
@@ -249,6 +253,17 @@ namespace TidePool.GiantHand.AutoGrasp
                     UpdateReturn(dt, now);
                     break;
             }
+        }
+
+        private bool ReachedProtectedDoorway()
+        {
+            if (!protectedDoorway) return false;
+
+            Bounds bounds = playerCapsule.bounds;
+            Vector3 normal = protectedDoorway.forward;
+            Vector3 absoluteNormal = new Vector3(Mathf.Abs(normal.x), Mathf.Abs(normal.y), Mathf.Abs(normal.z));
+            float support = Vector3.Dot(bounds.extents, absoluteNormal);
+            return Vector3.Dot(bounds.center - protectedDoorway.position, normal) + support >= 0f;
         }
 
         private void BeginReach()

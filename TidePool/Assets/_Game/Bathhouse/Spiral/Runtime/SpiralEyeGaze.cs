@@ -9,9 +9,12 @@ namespace TidePool.Bathhouse
         private static readonly int Watching = Animator.StringToHash("Watching");
         private const float RestYaw = 32f;
         private const float TrackingSpeed = 260f;
+        private const float FinaleTrackingSpeed = 380f;
         private const float HeadOffset = .15f;
         private const float ExitGrace = .25f;
         private const float MinimumWatchTime = .85f;
+        private const float FacingThreshold = .94f;
+        private const float WetFloorWatchRadius = 5.5f;
 
         [SerializeField] private Transform globe;
         [SerializeField] private CharacterController player;
@@ -28,9 +31,56 @@ namespace TidePool.Bathhouse
         private Quaternion trackingRotation;
         private bool initialized;
         private bool inside;
+        private bool watchingWetFloor;
         private bool watching;
+        private bool turnedAway;
+        private bool lookingForFinale;
+        private Quaternion awayRotation;
         private float minimumWatchEnd;
         private float returnAt;
+        public Transform Globe => globe;
+
+        public bool IsWatchingPlayer
+        {
+            get
+            {
+                if (!isActiveAndEnabled || lookingForFinale || turnedAway || !watching || !player.enabled ||
+                    (!watchingWetFloor && (!inside || !IsOnTreads())))
+                    return false;
+                Vector3 toHead = PlayerHead() - globe.position;
+                if (Vector3.Dot(globe.forward, toHead.normalized) < FacingThreshold)
+                    return false;
+                return SightIsClear(globe.position + toHead);
+            }
+        }
+
+        internal void TurnAway()
+        {
+            if (!initialized || turnedAway) return;
+            Vector3 away = Vector3.ProjectOnPlane(globe.position - PlayerHead(), Vector3.up);
+            if (away.sqrMagnitude < .0001f) away = -globe.forward;
+            awayRotation = Quaternion.Inverse(globe.parent.rotation) * Quaternion.LookRotation(away);
+            turnedAway = true;
+            inside = watching = watchingWetFloor = false;
+            animator.SetBool(Watching, false);
+        }
+
+        internal void LookForFinale(Vector3 point)
+        {
+            lookingForFinale = true;
+            RotateForFinale(globe, point);
+        }
+
+        internal void EndFinaleLook() => lookingForFinale = false;
+
+        internal static void RotateForFinale(Transform eye, Vector3 point)
+        {
+            Vector3 direction = point - eye.position;
+            if (direction.sqrMagnitude < .0001f) return;
+
+            Quaternion target = Quaternion.FromToRotation(eye.forward, direction) * eye.rotation;
+            eye.rotation = Quaternion.RotateTowards(eye.rotation, target, FinaleTrackingSpeed * Time.deltaTime);
+        }
 
         public void Configure(Transform eyeGlobe, CharacterController playerBody, Transform stairs,
             Vector2 angleBounds, Vector2 heightBounds)
@@ -64,8 +114,32 @@ namespace TidePool.Bathhouse
 
         private void CheckPlayer(Collider other)
         {
-            if (!isActiveAndEnabled || other != player || !IsOnTreads()) return;
+            if (turnedAway || !isActiveAndEnabled || other != player || !IsOnTreads()) return;
             inside = true;
+            StartWatching();
+        }
+
+        internal void SetWetFloorWatch(bool wet)
+        {
+            if (!initialized || !isActiveAndEnabled || turnedAway || !stairSpace || !player) return;
+            Bounds capsule = player.bounds;
+            Vector3 feet = capsule.center - Vector3.up * capsule.extents.y;
+            Vector3 head = PlayerHead();
+            bool shouldWatch = wet && player.enabled && stairSpace.InverseTransformPoint(feet).y < .32f &&
+                stairSpace.InverseTransformPoint(globe.position).y < 4.8f &&
+                (head - globe.position).sqrMagnitude <= WetFloorWatchRadius * WetFloorWatchRadius && SightIsClear(head);
+            if (shouldWatch == watchingWetFloor) return;
+            watchingWetFloor = shouldWatch;
+            if (shouldWatch) StartWatching();
+            else if (!inside) WaitBeforeRest();
+        }
+
+        private bool SightIsClear(Vector3 head) =>
+            !Physics.Linecast(globe.position, head, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+            hit.collider.transform.IsChildOf(player.transform);
+
+        private void StartWatching()
+        {
             if (watching) return;
 
             if (gazeWeight <= .001f)
@@ -85,15 +159,23 @@ namespace TidePool.Bathhouse
         {
             if (!inside) return;
             inside = false;
-            returnAt = Mathf.Max(minimumWatchEnd, Time.time + ExitGrace);
+            if (!watchingWetFloor) WaitBeforeRest();
         }
+
+        private void WaitBeforeRest() => returnAt = Mathf.Max(minimumWatchEnd, Time.time + ExitGrace);
 
         private void LateUpdate()
         {
-            if (!globe) return;
+            if (!globe || lookingForFinale) return;
+            if (turnedAway)
+            {
+                globe.localRotation = Quaternion.RotateTowards(globe.localRotation, awayRotation,
+                    TrackingSpeed * Time.deltaTime);
+                return;
+            }
             if (inside && (!player || !player.enabled || !IsOnTreads()))
                 Leave();
-            if (watching && ((!inside && Time.time >= returnAt) || !player || !player.enabled))
+            if (watching && ((!inside && !watchingWetFloor && Time.time >= returnAt) || !player || !player.enabled))
             {
                 watching = false;
                 inside = false;
@@ -123,9 +205,7 @@ namespace TidePool.Bathhouse
 
         private Quaternion GetTargetRotation()
         {
-            Bounds capsule = player.bounds;
-            Vector3 head = capsule.center + Vector3.up * Mathf.Max(0f, capsule.extents.y - HeadOffset);
-            Vector3 direction = globe.parent.InverseTransformDirection(head - globe.position);
+            Vector3 direction = globe.parent.InverseTransformDirection(PlayerHead() - globe.position);
             direction = Quaternion.Inverse(authoredRotation) * direction;
             if (direction.sqrMagnitude < .0001f) return trackingRotation;
 
@@ -137,17 +217,23 @@ namespace TidePool.Bathhouse
                 Mathf.Clamp(yaw, -maximumYaw, maximumYaw), 0f);
         }
 
+        private Vector3 PlayerHead()
+        {
+            Bounds capsule = player.bounds;
+            return new Vector3(capsule.center.x, capsule.max.y - HeadOffset, capsule.center.z);
+        }
+
         private void OnDisable()
         {
             if (!initialized) return;
-            inside = watching = false;
+            inside = watching = watchingWetFloor = lookingForFinale = false;
             gazeWeight = 0f;
             if (animator && animator.isInitialized)
             {
                 animator.SetBool(Watching, false);
                 animator.Play("Base Layer.Rest", 0, 0f);
             }
-            if (globe) globe.localRotation = restRotation;
+            if (globe) globe.localRotation = turnedAway ? awayRotation : restRotation;
         }
     }
 }

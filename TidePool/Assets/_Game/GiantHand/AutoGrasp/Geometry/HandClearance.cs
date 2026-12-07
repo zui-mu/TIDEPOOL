@@ -10,6 +10,7 @@ namespace TidePool.GiantHand.AutoGrasp
         private readonly Pose[] anchorInWrist;
         private readonly Pose[] ownerWorld;
         private readonly CachedMesh[] meshes;
+        private readonly float[] clawRadii;
 
         private sealed class CachedMesh
         {
@@ -92,6 +93,14 @@ namespace TidePool.GiantHand.AutoGrasp
                 cached.Add(new CachedMesh(ownerIndex, vertices, triangles));
             }
             meshes = cached.ToArray();
+            clawRadii = new float[fingers.Length];
+            foreach (CachedMesh mesh in meshes)
+            {
+                if (mesh.Owner == 0 || mesh.Owner % 3 != 0) continue;
+                int digit = mesh.Owner / 3 - 1;
+                foreach (Vector3 vertex in mesh.Vertices)
+                    clawRadii[digit] = Mathf.Max(clawRadii[digit], vertex.magnitude);
+            }
         }
 
         internal bool IsClear(Pose wristPose, FingerCcdSolver[] solvers, float floorY, float margin,
@@ -152,6 +161,31 @@ namespace TidePool.GiantHand.AutoGrasp
                 if (mesh.Owner == distalOwner && !MeshOutsideCapsule(mesh, distalJoint, start, end, capsule.radius + tolerance))
                     return true;
             return false;
+        }
+
+        internal Pose ClawPose(int digit, Pose wristPose, FingerCcdSolver solver)
+        {
+            Pose pose = Compose(wristPose, anchorInWrist[digit]);
+            foreach (Pose local in solver.LocalPoses)
+                pose = Compose(pose, local);
+            return pose;
+        }
+
+        internal int ClawSweepSteps(int digit, Pose from, Pose to, CapsuleSnapshot before,
+            CapsuleSnapshot after, float tolerance)
+        {
+            float radius = clawRadii[digit];
+            if (radius == 0f) return 0;
+            Vector3 relativeFrom = from.position - before.center;
+            Vector3 relativeTo = to.position - after.center;
+            float broadRadius = .5f * Mathf.Max(before.height, after.height) + radius + tolerance;
+            if (CapsuleGeometry.SegmentDistanceSquared(relativeFrom, relativeTo, Vector3.zero, Vector3.zero) >
+                broadRadius * broadRadius)
+                return 0;
+
+            float travel = Vector3.Distance(relativeFrom, relativeTo) +
+                radius * Mathf.Deg2Rad * Quaternion.Angle(from.rotation, to.rotation);
+            return Mathf.Clamp(Mathf.CeilToInt(travel / .008f), 1, 80);
         }
 
         private static bool MeshAboveFloor(CachedMesh mesh, Pose owner, double threshold)

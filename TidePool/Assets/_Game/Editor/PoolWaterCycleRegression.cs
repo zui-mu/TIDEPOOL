@@ -5,6 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UI;
 
 [InitializeOnLoad]
 public static class PoolWaterCycleRegression
@@ -119,16 +120,34 @@ public static class PoolWaterCycleRegression
 
             Teleport(controller, letter.transform.position + Vector3.up * .8f);
             Require(letter.IsInRange, "Player within pickup range");
+            Require(movement.TryLockMovement(letter) && !letter.TryPickUp() &&
+                movement.IsMovementLockedBy(letter) && cycle.CurrentPhase == PoolWaterCycle.Phase.Empty,
+                "Reading cannot release another owner's movement lock or start the flood.");
+            movement.ReleaseMovementLock(letter);
+            Require(movement.TrySuppressMovementInput(letter) && !letter.TryPickUp() &&
+                movement.OwnsMovementInput(letter) && cycle.CurrentPhase == PoolWaterCycle.Phase.Empty,
+                "Reading cannot revoke an active gameplay input owner.");
+            movement.ReleaseMovementInput(letter);
             yield return new KeyboardState(Key.E);
             yield return default;
             Require(cycle.CurrentPhase == PoolWaterCycle.Phase.Filling && letter.PickedUp && letter.IsReading && !movement.enabled,
                 "E picks up the letter, starts flooding and pauses movement");
             float readingHeight = cycle.WaterHeight;
-            for (int frame = 0; frame < 5; frame++) yield return default;
+            var page = GameObject.Find("Letter reading - " + letter.name);
+            Require(page, "The letter opens on a separate screen overlay.");
+            var paper = page.transform.Find("Reading input shield/Paper").GetComponent<Image>();
+            var text = paper.transform.Find("Letter body").GetComponent<Text>();
+            for (int frame = 0; frame < 12; frame++)
+            {
+                yield return default;
+                Require(paper.color.a == 1f && text.isActiveAndEnabled && !text.canvasRenderer.cull &&
+                    text.text == letter.letterText && text.fontStyle == FontStyle.Italic,
+                    "The same italic note stays visible over the opaque page as the water rises.");
+            }
             Require(letter.IsReading && cycle.WaterHeight > readingHeight, "Water rises during live reading frames");
             yield return new KeyboardState(Key.Escape);
             yield return default;
-            Require(!letter.IsReading && movement.enabled, "Closing the letter restores movement");
+            Require(!letter.IsReading && movement.enabled && !page.activeSelf, "Closing the letter hides the page and restores movement");
 
             cycle.Advance(cycle.refillSeconds + cycle.platformFloodSeconds + cycle.hallFloodSeconds);
             Require(cycle.CurrentPhase == PoolWaterCycle.Phase.Flooded && Mathf.Approximately(cycle.WaterHeight, cycle.floodedHeight),

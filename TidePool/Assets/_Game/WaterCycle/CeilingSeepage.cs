@@ -49,6 +49,7 @@ public sealed class CeilingSeepage : MonoBehaviour
     }
     bool IsDryColumn(Vector3 p)
     {
+        if (dryRegion && !dryRegion.isActiveAndEnabled) return false;
         Vector3 center=dryRegion ? dryRegion.transform.position : new Vector3(8,0,39.5f);
         Vector3 half=dryRegion ? Vector3.Scale(dryRegion.size,dryRegion.transform.lossyScale)*.5f : new Vector3(2,12,2);
         return Mathf.Abs(p.x-center.x)<half.x+.08f && Mathf.Abs(p.z-center.z)<half.z+.08f;

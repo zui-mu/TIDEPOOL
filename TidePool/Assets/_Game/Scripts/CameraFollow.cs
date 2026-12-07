@@ -32,11 +32,14 @@ public class CameraFollow : MonoBehaviour
     private Vector3 aimFocus, aimOffset, aimPoint;
     private Vector2 aimAngles;
     private float aimWeight, roamFov, shoulderFov;
+    private float grabImpactStarted = float.NegativeInfinity;
     public bool IsObstructed {get;private set;}
     public float ResolvedDistance => currentDistance;
     public float CollisionRadius {get;private set;}
     public event System.Action ShoulderViewUpdated;
     public bool OwnsShoulderView(Object owner) => owner && aimOwner == owner;
+
+    public void PlayGrabImpact() => grabImpactStarted = Time.time;
 
     public bool TryBeginShoulderView(Object owner, float fieldOfView)
     {
@@ -159,6 +162,14 @@ public class CameraFollow : MonoBehaviour
                 var shoulder = Quaternion.Euler(angles.x + aimAngles.y, angles.y + aimAngles.x, 0);
                 rotation = Quaternion.Slerp(rotation, shoulder, aimWeight);
             }
+        }
+        float impactAge = Time.time - grabImpactStarted;
+        const float impactDuration = .22f;
+        if (!aimOwner && impactAge < impactDuration)
+        {
+            float fade = 1f - impactAge / impactDuration;
+            rotation *= Quaternion.Euler(.65f * Mathf.Cos(impactAge * 42f) * fade, 0f,
+                .85f * Mathf.Sin(impactAge * 48f) * fade);
         }
         transform.SetPositionAndRotation(position, rotation);
         SetHidden(!aimOwner && currentDistance<1.05f);

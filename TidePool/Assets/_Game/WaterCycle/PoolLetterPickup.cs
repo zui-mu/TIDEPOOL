@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public sealed class PoolLetterPickup : MonoBehaviour
 {
@@ -9,6 +11,7 @@ public sealed class PoolLetterPickup : MonoBehaviour
     public float pickupDistance = 2.1f;
     [TextArea(6,14)] public string letterText = "你还记得吗？\n\n你们说，只是没有人愿意和我一组。\n你们说，站在那里又不会怎么样。\n\n我所经历过的，这一次轮到你了。\n\n好好享受。";
     [SerializeField] private bool shortItalicNote;
+    [SerializeField] private bool chineseShortNote;
     [SerializeField] private PlayerMovement standalonePlayer;
     public bool PickedUp { get; private set; }
     public bool IsReading { get; private set; }
@@ -25,10 +28,12 @@ public sealed class PoolLetterPickup : MonoBehaviour
     PlayerMovement movement;
     CameraFollow follow;
     bool movementWasEnabled, followWasEnabled;
-    Font letterFont;
-    GUIStyle body, title, hint;
+    private Font letterFont;
+    private GameObject readingPage;
+    private Text readingBody;
+    private GUIStyle hint;
 
-    public void ConfigureStandalone(PlayerMovement player, GameObject envelope, Light glint, string text)
+    public void ConfigureStandalone(PlayerMovement player, GameObject envelope, Light glint, string text, bool useChineseFont = false)
     {
         cycle = null;
         standalonePlayer = player;
@@ -36,6 +41,7 @@ public sealed class PoolLetterPickup : MonoBehaviour
         revealLight = glint;
         letterText = text;
         shortItalicNote = true;
+        chineseShortNote = useChineseFont;
         if (envelopeVisual) envelopeVisual.SetActive(true);
         if (revealLight) revealLight.enabled = true;
     }
@@ -59,20 +65,27 @@ public sealed class PoolLetterPickup : MonoBehaviour
     }
     public bool TryPickUp()
     {
-        if(!IsRevealed || !IsInRange || (cycle && !cycle.BeginFloodFromLetter())) return false;
+        if (!IsRevealed || !IsInRange || TidePool.Settings.SettingsHost.BlocksGameplayInput) return false;
+        var readerMovement = Reader.GetComponent<PlayerMovement>();
+        if (!readerMovement || !readerMovement.isActiveAndEnabled || readerMovement.IsMovementLocked ||
+            readerMovement.IsMovementInputSuppressed || (cycle && !cycle.BeginFloodFromLetter())) return false;
         PickedUp=true; IsReading=true;
         if(envelopeVisual) envelopeVisual.SetActive(false);
         if(revealLight) revealLight.enabled=false;
-        movement=Reader.GetComponent<PlayerMovement>(); follow=Camera.main ? Camera.main.GetComponent<CameraFollow>() : null;
+        movement=readerMovement; follow=Camera.main ? Camera.main.GetComponent<CameraFollow>() : null;
         movementWasEnabled=movement && movement.enabled; followWasEnabled=follow && follow.enabled;
         if(movement) movement.enabled=false;
         if(follow) follow.enabled=false;
+        if (!readingPage) CreateReadingPage();
+        readingBody.text = letterText;
+        readingPage.SetActive(true);
         return true;
     }
     public void CloseLetter()
     {
         if(!IsReading) return;
         IsReading=false;
+        if (readingPage) readingPage.SetActive(false);
         if(movement) movement.enabled=movementWasEnabled;
         if(follow) follow.enabled=followWasEnabled;
     }
@@ -83,55 +96,91 @@ public sealed class PoolLetterPickup : MonoBehaviour
         if(revealLight) revealLight.enabled=false;
     }
     void OnDisable() { CloseLetter(); }
-    void EnsureStyles()
+
+    private void OnDestroy()
     {
-        if(body!=null)return;
-        letterFont=Font.CreateDynamicFontFromOSFont(new[] {"Microsoft YaHei", "SimHei", "Arial"},24);
-        body=new GUIStyle(GUI.skin.label) {font=letterFont,fontSize=23,wordWrap=true,alignment=TextAnchor.UpperLeft};
-        body.normal.textColor=new Color(.13f,.17f,.2f);
-        if (shortItalicNote)
-        {
-            body.font = Font.CreateDynamicFontFromOSFont(new[] { "Georgia", "Times New Roman", "Arial" }, 32);
-            body.fontStyle = FontStyle.Italic;
-            body.fontSize = 32;
-            body.alignment = TextAnchor.MiddleCenter;
-        }
-        title=new GUIStyle(body){fontSize=30,alignment=TextAnchor.MiddleLeft};
-        hint=new GUIStyle(GUI.skin.label){font=letterFont,fontSize=20,alignment=TextAnchor.MiddleCenter,wordWrap=true};
+        if (readingPage) Destroy(readingPage);
+        if (letterFont) Destroy(letterFont);
     }
-    void OnGUI()
+
+    private void CreateReadingPage()
     {
-        if(!IsReading && !(IsRevealed && IsInRange && !TidePool.Settings.SettingsHost.BlocksGameplayInput))return;
-        EnsureStyles();
-        if(!IsReading)
-        {
-            float hintWidth = Mathf.Min(510f, Screen.width - 32f);
-            Rect hintBox = new Rect((Screen.width - hintWidth) / 2f, Screen.height - 170, hintWidth, 58f);
-            GUI.Box(hintBox, GUIContent.none);
-            GUI.Label(new Rect(hintBox.x + 12f, hintBox.y, hintBox.width - 24f, hintBox.height),
-                cycle ? "[E] Pick up the letter at the bottom of the pool" : "[E] Pick up the letter", hint);
-            return;
-        }
-        // The letter leaves a margin of the live scene visible. Water never pauses behind it.
-        float scale=Mathf.Min(1f,Screen.height/850f);
-        Matrix4x4 before=GUI.matrix;GUI.matrix=Matrix4x4.Scale(Vector3.one*scale);
-        float width=Screen.width/scale,height=Screen.height/scale;
-        float paperHeight = shortItalicNote ? 265f : 650f;
-        float paperWidth = shortItalicNote ? Mathf.Min(640f, width - 48f) : 570f;
-        Rect paper = new Rect((width - paperWidth) / 2f, Mathf.Max(24, (height - paperHeight) / 2), paperWidth, paperHeight);
-        Color old=GUI.color;GUI.color=new Color(.9f,.92f,.9f,.98f);GUI.DrawTexture(paper,Texture2D.whiteTexture);GUI.color=old;
+        bool englishShort = shortItalicNote && !chineseShortNote;
+        string[] families = englishShort ? new[] { "Georgia", "Times New Roman", "Arial" }
+            : new[] { "Microsoft YaHei", "SimHei", "Arial" };
+        letterFont = Font.CreateDynamicFontFromOSFont(families, 32);
+        readingPage = new GameObject("Letter reading - " + name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        SceneManager.MoveGameObjectToScene(readingPage, gameObject.scene);
+        var canvas = readingPage.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+        var scaler = readingPage.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(720f, 850f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+
+        var backdrop = AddGraphic<Image>(canvas.transform, "Reading input shield", Vector2.zero, Vector2.zero);
+        backdrop.rectTransform.anchorMin = Vector2.zero;
+        backdrop.rectTransform.anchorMax = Vector2.one;
+        backdrop.color = Color.clear;
+        var paperSize = shortItalicNote ? new Vector2(640f, 265f) : new Vector2(570f, 650f);
+        var paper = AddGraphic<Image>(backdrop.transform, "Paper", Vector2.zero, paperSize);
+        paper.color = new Color(.9f, .92f, .9f);
+        paper.raycastTarget = false;
+        var ink = new Color(.13f, .17f, .2f);
         if (shortItalicNote)
         {
-            GUI.Label(new Rect(paper.x + 32f, paper.y + 24f, paper.width - 64f, 132f), letterText, body);
+            readingBody = AddGraphic<Text>(paper.transform, "Letter body", new Vector2(0f, 43f), new Vector2(576f, 132f));
+            ConfigureText(readingBody, letterFont, englishShort ? 32 : 28, ink, TextAnchor.MiddleCenter);
+            if (englishShort) readingBody.fontStyle = FontStyle.Italic;
         }
         else
         {
-            GUI.Label(new Rect(paper.x+48,paper.y+32,470,60),"致你",title);
-            GUI.Label(new Rect(paper.x+48,paper.y+116,474,420),letterText,body);
+            var title = AddGraphic<Text>(paper.transform, "Letter salutation", new Vector2(0f, 263f), new Vector2(474f, 60f));
+            ConfigureText(title, letterFont, 30, ink, TextAnchor.MiddleLeft);
+            title.text = "致你";
+            readingBody = AddGraphic<Text>(paper.transform, "Letter body", new Vector2(0f, -1f), new Vector2(474f, 420f));
+            ConfigureText(readingBody, letterFont, 23, ink, TextAnchor.UpperLeft);
         }
-        string closeLabel = shortItalicNote ? "Close  [E / Esc]" : "放下信件，返回场景  [E / Esc]";
-        float buttonWidth = Mathf.Min(330f, paper.width - 48f);
-        if (GUI.Button(new Rect(paper.center.x - buttonWidth / 2f, paper.yMax - 80, buttonWidth, 44), closeLabel)) CloseLetter();
-        GUI.matrix=before;
+
+        var buttonSize = new Vector2(330f, 44f);
+        var buttonFace = AddGraphic<Image>(paper.transform, "Close letter", new Vector2(0f, 58f - paperSize.y * .5f), buttonSize);
+        buttonFace.color = new Color(.19f, .23f, .24f);
+        var button = buttonFace.gameObject.AddComponent<Button>();
+        button.targetGraphic = buttonFace;
+        button.onClick.AddListener(CloseLetter);
+        var label = AddGraphic<Text>(button.transform, "Close label", Vector2.zero, buttonSize);
+        ConfigureText(label, letterFont, 19, paper.color, TextAnchor.MiddleCenter);
+        label.text = englishShort ? "Close  [E / Esc]" : "放下信件，返回场景  [E / Esc]";
+    }
+
+    private static T AddGraphic<T>(Transform parent, string name, Vector2 position, Vector2 size) where T : Graphic
+    {
+        var graphic = new GameObject(name, typeof(RectTransform), typeof(T)).GetComponent<T>();
+        var rect = graphic.rectTransform;
+        rect.SetParent(parent, false);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        return graphic;
+    }
+
+    private static void ConfigureText(Text text, Font font, int size, Color color, TextAnchor alignment)
+    {
+        text.font = font;
+        text.fontSize = size;
+        text.color = color;
+        text.alignment = alignment;
+        text.raycastTarget = false;
+    }
+
+    private void OnGUI()
+    {
+        if (IsReading || !IsRevealed || !IsInRange || TidePool.Settings.SettingsHost.BlocksGameplayInput) return;
+        hint ??= new GUIStyle(GUI.skin.label) { fontSize = 20, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+        float hintWidth = Mathf.Min(510f, Screen.width - 32f);
+        Rect hintBox = new Rect((Screen.width - hintWidth) / 2f, Screen.height - 170f, hintWidth, 58f);
+        GUI.Box(hintBox, GUIContent.none);
+        GUI.Label(new Rect(hintBox.x + 12f, hintBox.y, hintBox.width - 24f, hintBox.height),
+            cycle ? "[E] Pick up the letter at the bottom of the pool" : "[E] Pick up the letter", hint);
     }
 }

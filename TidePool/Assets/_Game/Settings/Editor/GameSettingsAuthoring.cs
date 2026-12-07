@@ -16,6 +16,7 @@ using UnityEngine.UI;
 public static class GameSettingsAuthoring
 {
     private const string PanelPath = "Assets/_Game/Settings/Prefabs/SettingsPanel.prefab";
+    private const string BathhouseGearPath = "Assets/_Game/Settings/Art/BathhouseSettingsGear.png";
     private const string InputPath = "Assets/InputSystem_Actions.inputactions";
 
     [MenuItem("Tools/TidePool/Install Shared Settings")]
@@ -131,7 +132,8 @@ public static class GameSettingsAuthoring
         outline.effectColor = new Color32(144, 156, 164, 230);
         outline.effectDistance = new Vector2(1f, 1f);
 
-        RectTransform contents;
+        Graphic contents;
+        float padding = 0f;
         if (login)
         {
             rect.anchorMin = rect.anchorMax = new Vector2(1f, 0f);
@@ -145,25 +147,28 @@ public static class GameSettingsAuthoring
             label.color = new Color32(226, 230, 234, 255);
             label.alignment = TextAnchor.MiddleCenter;
             label.text = "Settings";
-            label.raycastTarget = false;
-            contents = label.rectTransform;
+            contents = label;
         }
         else
         {
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
             rect.anchoredPosition = new Vector2(-24f, -24f);
             rect.sizeDelta = new Vector2(48f, 48f);
-            var icon = new GameObject("Gear", typeof(RectTransform), typeof(SettingsGearIcon)).GetComponent<SettingsGearIcon>();
-            icon.transform.SetParent(rect, false);
-            icon.color = new Color32(225, 231, 235, 255);
-            icon.raycastTarget = false;
-            contents = icon.rectTransform;
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(BathhouseGearPath);
+            if (!sprite)
+                throw new InvalidOperationException("The gameplay settings gear sprite is missing at " + BathhouseGearPath);
+            var icon = new GameObject("Gear", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            icon.sprite = sprite;
+            icon.preserveAspect = true;
+            contents = icon;
+            padding = 8f;
+            contents.transform.SetParent(rect, false);
         }
-        contents.anchorMin = Vector2.zero;
-        contents.anchorMax = Vector2.one;
-        Vector2 padding = Vector2.one * (login ? 0f : 11f);
-        contents.offsetMin = padding;
-        contents.offsetMax = -padding;
+        contents.raycastTarget = false;
+        contents.rectTransform.anchorMin = Vector2.zero;
+        contents.rectTransform.anchorMax = Vector2.one;
+        contents.rectTransform.offsetMin = Vector2.one * padding;
+        contents.rectTransform.offsetMax = -Vector2.one * padding;
         return button;
     }
 

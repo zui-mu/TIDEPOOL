@@ -46,12 +46,18 @@ namespace TidePool.Bathhouse
         private CursorLockMode previousLock;
         private bool previousCursorVisible;
         private readonly List<RaycastResult> uiHits = new();
+        private RectTransform horizontalMark, verticalMark;
 
         public bool IsAiming => state != AimState.Roaming;
         public bool IsReady => state == AimState.Ready;
 
         private void Awake()
         {
+            if (reticle)
+            {
+                horizontalMark = reticle.transform.Find("Horizontal") as RectTransform;
+                verticalMark = reticle.transform.Find("Vertical") as RectTransform;
+            }
             if (!movement || !capsule || !girl || !girl.animator || !girl.visualRoot ||
                 !cameraFollow || !jet || (!stairSurface && (!aimArea || !sightTarget)) || !shooting ||
                 !(view = cameraFollow.GetComponent<Camera>()) ||
@@ -183,7 +189,7 @@ namespace TidePool.Bathhouse
             state = AimState.Raising;
             if (hint) hint.SetActive(false);
             if (reticle) reticle.SetActive(true);
-            cameraFollow.ShoulderViewUpdated += EmitWater;
+            cameraFollow.ShoulderViewUpdated += UpdateShot;
             UpdateView();
         }
 
@@ -211,11 +217,24 @@ namespace TidePool.Bathhouse
             return uiHits.Exists(hit => hit.module is UnityEngine.UI.GraphicRaycaster);
         }
 
-        private void EmitWater()
+        private void UpdateShot()
         {
-            if (!emitAfterAnimation || !movement.OwnsMovementInput(this)) return;
-            emitAfterAnimation = false;
-            jet.Fire(view.ViewportPointToRay(new Vector3(.5f, .5f)));
+            if (!movement.OwnsMovementInput(this)) return;
+            Ray sight = view.ViewportPointToRay(new Vector3(.5f, .5f));
+            if (emitAfterAnimation)
+            {
+                emitAfterAnimation = false;
+                jet.Fire(sight);
+            }
+            if (!horizontalMark || !verticalMark) return;
+            Vector3 endpoint = jet.IsWaterVisible ? jet.LastEndpoint : jet.PreviewEndpoint(sight);
+            Vector3 screen = view.WorldToScreenPoint(endpoint);
+            bool shown = screen.z > 0f && view.pixelRect.Contains(screen);
+            horizontalMark.gameObject.SetActive(shown);
+            verticalMark.gameObject.SetActive(shown);
+            if (shown && RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                (RectTransform)reticle.transform, screen, view, out Vector2 point))
+                horizontalMark.anchoredPosition = verticalMark.anchoredPosition = point;
         }
 
         internal void EndAim()
@@ -227,7 +246,7 @@ namespace TidePool.Bathhouse
             if (movement) movement.ReleaseMovementInput(this);
             if (cameraFollow)
             {
-                cameraFollow.ShoulderViewUpdated -= EmitWater;
+                cameraFollow.ShoulderViewUpdated -= UpdateShot;
                 cameraFollow.EndShoulderView(this);
             }
             if (girl && girl.animator) girl.animator.SetLayerWeight(aimLayer, 0f);

@@ -12,6 +12,8 @@ internal static class SpiralBathhouseGeometry
     internal const int StepCount = 140;
     internal const float Rise = .16f;
     internal const float TopY = StepCount * Rise;
+    internal const float FinaleInnerRadius = 1.85f;
+    internal const float LandingAngleWidth = .52f;
     internal const float CeilingY = TopY + 2.72f;
     internal const float EntryAngle = 0f;
     internal const float StartAngle = .43f;
@@ -104,15 +106,21 @@ internal static class SpiralBathhouseGeometry
         }
         Save(parent, folder, "Closed tiled ceiling", ceiling, ceilingFinish, true);
 
-        // The final tread still ends at TopY. The small landing is inside the shaft wall.
+        ExtendLanding(parent, stair, folder);
+    }
+
+    internal static void ExtendLanding(Transform parent, Material stair, string folder)
+    {
+        // Keep the original join and extend the tiled slab radially toward the shaft.
         var landing = new Surface();
         int last = StepCount;
+        float section = LandingAngleWidth / 4f;
         for (int part = 0; part < 4; part++)
         {
-            float a = StepAngle(last) + part * .13f;
-            landing.Slab(InnerStairRadius, OuterStairRadius, a, a + .13f, TopY, TopY, LandingDepth);
+            float a = StepAngle(last) + part * section;
+            landing.Slab(FinaleInnerRadius, OuterStairRadius, a, a + section, TopY, TopY, LandingDepth);
         }
-        Save(parent, folder, "Indoor stair landing", landing, stair, true);
+        Save(parent, folder, "Indoor stair landing", landing, stair, true, parent.Find("Indoor stair landing"));
     }
 
     private static void ShaftArc(Surface mesh, float from, float to, float bottom, float top, int segments)
@@ -134,7 +142,8 @@ internal static class SpiralBathhouseGeometry
         return InnerStairRadius - taper * reach;
     }
 
-    private static void Save(Transform parent, string folder, string name, Surface surface, Material material, bool collide)
+    private static void Save(Transform parent, string folder, string name, Surface surface, Material material,
+        bool collide, Transform existing = null)
     {
         string path = $"{folder}/{name}.asset";
         var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -153,15 +162,21 @@ internal static class SpiralBathhouseGeometry
         else
             EditorUtility.SetDirty(mesh);
 
-        var obj = new GameObject(name);
-        obj.transform.SetParent(parent, false);
+        var obj = existing ? existing.gameObject : new GameObject(name);
+        if (!existing) obj.transform.SetParent(parent, false);
         if (material)
         {
-            obj.AddComponent<MeshFilter>().sharedMesh = mesh;
-            obj.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var filter = existing ? obj.GetComponent<MeshFilter>() : obj.AddComponent<MeshFilter>();
+            filter.sharedMesh = mesh;
+            var renderer = existing ? obj.GetComponent<MeshRenderer>() : obj.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
         }
         if (collide)
-            obj.AddComponent<MeshCollider>().sharedMesh = mesh;
+        {
+            var collider = existing ? obj.GetComponent<MeshCollider>() : obj.AddComponent<MeshCollider>();
+            collider.sharedMesh = null;
+            collider.sharedMesh = mesh;
+        }
     }
 
     private sealed class Surface

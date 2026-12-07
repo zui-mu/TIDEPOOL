@@ -17,19 +17,22 @@ namespace TidePool.GiantHand.AutoGrasp
         [SerializeField] private Transform restWristTarget;
         [SerializeField] private CharacterController playerCapsule;
         [SerializeField] private PlayerMovement playerMovement;
+        [SerializeField] private GiantHandGrabFeedback feedback;
+        [Tooltip("The forward side of this doorway plane is outside the hand's playable area.")]
+        [SerializeField] private Transform protectedDoorway;
         [Tooltip("Index, middle, ring, little, thumb.")]
         [SerializeField] private FingerLineView[] fingers = Array.Empty<FingerLineView>();
 
         [Header("Timing (seconds)")]
-        [SerializeField, Min(0.05f)] private float sampleInterval = 3f;
-        [SerializeField, Min(0.05f)] private float reachTime = 2f;
-        [SerializeField, Min(0.05f)] private float wrapTime = 2.8f;
-        [SerializeField, Min(0.05f)] private float liftTime = 0.75f;
-        [SerializeField, Min(0f)] private float holdTime = 1f;
-        [SerializeField, Min(0.05f)] private float lowerTime = 1.2f;
-        [SerializeField, Min(0.05f)] private float openTime = 2.4f;
-        [SerializeField, Min(0.05f)] private float returnTime = 1.8f;
-        [SerializeField, Min(0f)] private float restTime = 0.75f;
+        [SerializeField, Min(0.05f)] private float sampleInterval = 1.5f;
+        [SerializeField, Min(0.05f)] private float reachTime = 1f;
+        [SerializeField, Min(0.05f)] private float wrapTime = 1.4f;
+        [SerializeField, Min(0.05f)] private float liftTime = 0.375f;
+        [SerializeField, Min(0f)] private float holdTime = 0.5f;
+        [SerializeField, Min(0.05f)] private float lowerTime = 0.6f;
+        [SerializeField, Min(0.05f)] private float openTime = 1.2f;
+        [SerializeField, Min(0.05f)] private float returnTime = 0.9f;
+        [SerializeField, Min(0f)] private float restTime = 0.375f;
 
         [Header("Five-finger calibration")]
         [Tooltip("Wrist pose relative to the player capsule. Forward points toward the shoulder.")]
@@ -96,6 +99,7 @@ namespace TidePool.GiantHand.AutoGrasp
         private HandClearance clearance;
         private GiantHandPalmControl drivenPalm;
         private GiantHandCircularArmDriver drivenArm;
+        private PlayerMovement drivenPlayer;
         private PlayerMovement lockedPlayer;
         private bool ownsRig;
         private float elapsed;
@@ -109,8 +113,9 @@ namespace TidePool.GiantHand.AutoGrasp
         private float returnToRestDuration;
         private bool returningToRest;
         private CapsuleSnapshot lockedCapsule;
+        private CapsuleSnapshot previousAttackCapsule;
+        private bool hasAttackCapsule;
         private Vector3 lockedPosition;
-        private Vector3 playerFromMidpoint;
         private Quaternion contactFrame;
         private Pose approachFrom;
         private Pose prePinch;
@@ -141,6 +146,8 @@ namespace TidePool.GiantHand.AutoGrasp
             clearance = new HandClearance(wrist, fingers);
             drivenPalm = palmControl;
             drivenArm = arm;
+            drivenPlayer = playerMovement;
+            drivenPlayer.MotionReset += InvalidateAttackSample;
             drivenPalm.DrivenExternally = drivenArm.DrivenExternally = true;
             foreach (Finger finger in rigFingers)
                 if (finger.ManualDriver)
@@ -159,6 +166,8 @@ namespace TidePool.GiantHand.AutoGrasp
 
         private void OnDisable()
         {
+            if (drivenPlayer) drivenPlayer.MotionReset -= InvalidateAttackSample;
+            InvalidateAttackSample();
             ReleasePlayer();
             if (!ownsRig)
                 return;
@@ -193,10 +202,13 @@ namespace TidePool.GiantHand.AutoGrasp
                 return;
 
             // Reading the pool letter pauses movement without removing the player binding.
-            bool playerCanBeTargeted = playerMovement.isActiveAndEnabled && playerCapsule.enabled;
+            bool doorwayProtectsPlayer = playerCapsule.enabled && ReachedProtectedDoorway();
+            bool playerCanBeTargeted = !doorwayProtectsPlayer && playerMovement.isActiveAndEnabled && playerCapsule.enabled &&
+                (lockedPlayer || !feedback || feedback.CanBeGrabbed);
             if (!playerCanBeTargeted && phase != Phase.Idle && phase != Phase.Return)
             {
-                outcome = "Grasp paused: player controls unavailable";
+                outcome = doorwayProtectsPlayer ? "Grasp cancelled: player entered the doorway" :
+                    "Grasp paused: player controls unavailable";
                 BeginReturn();
             }
 
@@ -243,6 +255,17 @@ namespace TidePool.GiantHand.AutoGrasp
             }
         }
 
+        private bool ReachedProtectedDoorway()
+        {
+            if (!protectedDoorway) return false;
+
+            Bounds bounds = playerCapsule.bounds;
+            Vector3 normal = protectedDoorway.forward;
+            Vector3 absoluteNormal = new Vector3(Mathf.Abs(normal.x), Mathf.Abs(normal.y), Mathf.Abs(normal.z));
+            float support = Vector3.Dot(bounds.extents, absoluteNormal);
+            return Vector3.Dot(bounds.center - protectedDoorway.position, normal) + support >= 0f;
+        }
+
         private void BeginReach()
         {
             if (!playerMovement.IsGrounded ||
@@ -270,7 +293,9 @@ namespace TidePool.GiantHand.AutoGrasp
                     continue;
                 }
                 ResetFingers();
-                outcome = "Reaching for five-finger grasp";
+                previousAttackCapsule = capsule;
+                hasAttackCapsule = true;
+                outcome = "Reaching for claw contact";
                 Enter(Phase.Reach);
                 return;
             }
@@ -292,9 +317,12 @@ namespace TidePool.GiantHand.AutoGrasp
 
             ResetSolvers();
             for (int i = 0; i < DigitCount; i++)
+            {
+                Array.Clear(rigFingers[i].ClosedAngles, 0, rigFingers[i].ClosedAngles.Length);
                 if (TryFingertipTarget(capsule, i, out Vector3 target) && SolveFinger(i, target, capsule))
                     solvedCount++;
-            if (solvedCount != DigitCount)
+            }
+            if (solvedCount == 0)
                 return false;
 
             for (int i = 0; i <= 32; i++)
@@ -340,54 +368,107 @@ namespace TidePool.GiantHand.AutoGrasp
         {
             float progress = Progress(reachTime);
             Pose goal = Blend(approachFrom, prePinch, progress);
-            if (!PlayerCapsuleSampler.TryCapture(playerCapsule, out CapsuleSnapshot live, out _) ||
-                !PoseIsClear(goal, live) || !DriveWrist(goal, dt))
+            if (!AdvanceAttack(goal, 0f, dt))
             {
                 outcome = "Miss: reach became obstructed";
                 BeginReturn();
                 return;
             }
-            if (progress >= 1f)
+            if (phase == Phase.Reach && progress >= 1f)
                 Enter(Phase.Pinch);
         }
 
         private void UpdatePinch(float dt)
         {
             float progress = Progress(wrapTime);
-            Pose goal = CloseGoal(progress);
-            SetClosure(progress);
-            if (!PlayerCapsuleSampler.TryCapture(playerCapsule, out CapsuleSnapshot live, out _) ||
-                !PoseIsClear(goal, live) || !DriveWrist(goal, dt))
+            if (!AdvanceAttack(CloseGoal(progress), progress, dt))
             {
-                SetClosure(closure);
                 outcome = "Miss: the player moved into the pinch path";
                 BeginOpen();
                 return;
             }
-            closure = progress;
-            ApplyFingers();
-            if (progress < 1f)
-                return;
-
-            bool hasGrip = ReadContacts(live);
-            if (!playerMovement.IsGrounded || !hasGrip || !playerMovement.TryLockMovement(this))
+            if (phase == Phase.Pinch && progress >= 1f)
             {
-                outcome = fingerContacts == DigitCount
-                    ? "Miss: player could not be carried"
-                    : $"Partial grasp: {fingerContacts}/{DigitCount} fingertips";
+                outcome = "Miss: no claw touched the player";
                 BeginOpen();
-                return;
             }
+        }
+
+        private bool AdvanceAttack(Pose goal, float nextClosure, float dt)
+        {
+            if (!PlayerCapsuleSampler.TryCapture(playerCapsule, out CapsuleSnapshot live, out _))
+                return false;
+
+            Pose previousWrist = WorldPose(wrist);
+            CapsuleSnapshot before = hasAttackCapsule ? previousAttackCapsule : live;
+            previousAttackCapsule = live;
+            hasAttackCapsule = true;
+            int claw = FindClawContact(previousWrist, goal, nextClosure, before, live, out Pose pose, out float amount);
+
+            if (!PoseIsClear(pose, live) || !DriveWrist(pose, dt))
+            {
+                SetClosure(closure);
+                return false;
+            }
+            closure = amount;
+            ApplyFingers();
+            if (claw < 0) return true;
+            if (!PoseIsClear(WorldPose(wrist), live)) return false;
+            if (!clearance.FingertipTouches(claw, WorldPose(rigFingers[claw].Rig.joint3), live,
+                    MeshContactTolerance)) return true;
+            if (!playerMovement.TryLockMovement(this)) return false;
 
             lockedPlayer = playerMovement;
             lockedPosition = playerMovement.transform.position;
             lockedCapsule = live;
             carryFrom = WorldPose(wrist);
-            playerFromMidpoint = lockedPosition - GripMidpoint();
             lastLiftDistance = 0f;
-            outcome = $"Grasp confirmed: {DigitCount}/{DigitCount}";
+            ReadContacts(live);
+            outcome = $"Grasp confirmed by claw {claw + 1}";
             Enter(Phase.Lift);
+            if (feedback) feedback.OnGrabConfirmed(rigFingers[claw].Rig.tip.position);
+            return true;
         }
+
+        private int FindClawContact(Pose from, Pose to, float nextClosure, CapsuleSnapshot before,
+            CapsuleSnapshot live, out Pose pose, out float amount)
+        {
+            SetClosure(nextClosure);
+            int steps = 0;
+            int candidates = 0;
+            for (int i = 0; i < DigitCount; i++)
+            {
+                int clawSteps = clearance.ClawSweepSteps(i, WorldPose(rigFingers[i].Rig.joint3),
+                    clearance.ClawPose(i, to, solvers[i]), before, live, MeshContactTolerance);
+                if (clawSteps == 0) continue;
+                steps = Mathf.Max(steps, clawSteps);
+                candidates |= 1 << i;
+            }
+
+            for (int step = 0; steps > 0 && step <= steps; step++)
+            {
+                float fraction = (float)step / steps;
+                amount = Mathf.Lerp(closure, nextClosure, fraction);
+                SetClosure(amount);
+                // Interpolate the same wrist and finger pose that will be applied, in the moving capsule frame.
+                pose = new Pose(Vector3.Lerp(from.position, to.position, fraction) +
+                    (1f - fraction) * (live.center - before.center), Quaternion.Slerp(from.rotation, to.rotation, fraction));
+                for (int i = 0; i < DigitCount; i++)
+                {
+                    if ((candidates & (1 << i)) == 0 || !clearance.FingertipTouches(i,
+                            clearance.ClawPose(i, pose, solvers[i]), live, MeshContactTolerance)) continue;
+                    if (arm.IsWristReachable(pose.position) && PoseIsClear(pose, live)) return i;
+                    break;
+                }
+            }
+
+            amount = nextClosure;
+            pose = to;
+            SetClosure(amount);
+            return -1;
+        }
+
+        private void InvalidateAttackSample() => hasAttackCapsule = false;
 
         private void UpdateLift(float dt)
         {
@@ -445,7 +526,7 @@ namespace TidePool.GiantHand.AutoGrasp
                 return false;
 
             float beforeY = lockedPlayer.transform.position.y;
-            float targetY = (GripMidpoint() + playerFromMidpoint).y;
+            float targetY = lockedPosition.y + height;
             if (!lockedPlayer.TryMoveWhileLocked(this, targetY, out CollisionFlags flags))
                 return false;
             if (!PlayerCapsuleSampler.TryCapture(playerCapsule, out live, out _))
@@ -466,7 +547,7 @@ namespace TidePool.GiantHand.AutoGrasp
                 if (!PoseIsClear(goal, live) || !DriveWrist(goal, dt))
                     return false;
             }
-            return ReadContacts(live);
+            return true;
         }
 
         private void CancelCarry()
@@ -561,7 +642,7 @@ namespace TidePool.GiantHand.AutoGrasp
             }
         }
 
-        private bool ReadContacts(CapsuleSnapshot capsule)
+        private void ReadContacts(CapsuleSnapshot capsule)
         {
             fingerContacts = 0;
             for (int i = 0; i < DigitCount; i++)
@@ -569,12 +650,10 @@ namespace TidePool.GiantHand.AutoGrasp
                 fingertipErrors[i] = TryFingertipTarget(capsule, i, out Vector3 target)
                     ? Vector3.Distance(rigFingers[i].Rig.tip.position, target)
                     : float.PositiveInfinity;
-                if (fingertipErrors[i] <= fingerTolerance &&
-                    clearance.FingertipTouches(i, WorldPose(rigFingers[i].Rig.joint3), capsule,
-                        Mathf.Min(fingerTolerance, MeshContactTolerance)))
+                if (clearance.FingertipTouches(i, WorldPose(rigFingers[i].Rig.joint3), capsule,
+                    MeshContactTolerance))
                     fingerContacts++;
             }
-            return fingerContacts == DigitCount && PoseIsClear(WorldPose(wrist), capsule);
         }
 
         private bool PoseIsClear(Pose pose, CapsuleSnapshot capsule)
@@ -612,14 +691,6 @@ namespace TidePool.GiantHand.AutoGrasp
                     planeY = Mathf.Max(planeY, hit.point.y);
             }
             return planeY;
-        }
-
-        private Vector3 GripMidpoint()
-        {
-            Vector3 opposingCenter = Vector3.zero;
-            for (int i = 0; i < Thumb; i++)
-                opposingCenter += rigFingers[i].Rig.tip.position;
-            return 0.5f * (rigFingers[Thumb].Rig.tip.position + opposingCenter / Thumb);
         }
 
         private Pose CloseGoal(float progress)
@@ -672,9 +743,10 @@ namespace TidePool.GiantHand.AutoGrasp
 
         private void ReleasePlayer()
         {
-            if (lockedPlayer)
-                lockedPlayer.ReleaseMovementLock(this);
+            if (!lockedPlayer) return;
+            lockedPlayer.ReleaseMovementLock(this);
             lockedPlayer = null;
+            if (feedback) feedback.OnGrabReleased();
         }
 
         private bool TryBuildFingers()
@@ -714,7 +786,7 @@ namespace TidePool.GiantHand.AutoGrasp
                 return false;
             if (ownsRig)
             {
-                if (drivenPalm != palmControl || drivenArm != arm)
+                if (drivenPalm != palmControl || drivenArm != arm || drivenPlayer != playerMovement)
                     return false;
                 foreach (Finger finger in rigFingers)
                     if (!FingerValid(finger.Rig))

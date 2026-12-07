@@ -20177,7 +20177,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &995335443
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30710,6 +30710,7 @@ Transform:
   - {fileID: 1749757895}
   - {fileID: 1955200102}
   - {fileID: 910100003}
+  - {fileID: 1843398288}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!114 &1455186528
@@ -30753,21 +30754,23 @@ MonoBehaviour:
   restWristTarget: {fileID: 910100003}
   playerCapsule: {fileID: 1934700915}
   playerMovement: {fileID: 1934700914}
+  feedback: {fileID: 1843398286}
+  protectedDoorway: {fileID: 910100005}
   fingers:
   - {fileID: 349883304}
   - {fileID: 359371579}
   - {fileID: 1532494760}
   - {fileID: 1144974601}
   - {fileID: 1131543612}
-  sampleInterval: 3
-  reachTime: 2
-  wrapTime: 2.8
-  liftTime: 0.75
-  holdTime: 1
-  lowerTime: 1.2
-  openTime: 2.4
-  returnTime: 1.8
-  restTime: 0.75
+  sampleInterval: 1.5
+  reachTime: 1
+  wrapTime: 1.4
+  liftTime: 0.375
+  holdTime: 0.5
+  lowerTime: 0.6
+  openTime: 1.2
+  returnTime: 0.9
+  restTime: 0.375
   wristOffset: {x: -2.7506708, y: 1.1463002, z: 2.162512}
   wristOrientation: {x: 0.4074683, y: 0.23628461, z: 0.10598806, w: 0.8757315}
   preGraspOffset: {x: 0, y: 1.5, z: 0}
@@ -46541,6 +46544,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 426990810}
+  - component: {fileID: 426990812}
   - component: {fileID: 426990811}
   m_Layer: 0
   m_Name: Gear
@@ -46566,8 +46570,16 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -22, y: -22}
+  m_SizeDelta: {x: -16, y: -16}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &426990812
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 426990809}
+  m_CullTransparentMesh: 1
 --- !u!114 &426990811
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -46577,17 +46589,27 @@ MonoBehaviour:
   m_GameObject: {fileID: 426990809}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 510cb03a18b2372428b2f682f7595500, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::TidePool.Settings.SettingsGearIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.88235295, g: 0.90588236, b: 0.92156863, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: d077e192f251c7f46b5048390a52e8f4, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!114 &581277692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -47419,6 +47441,183 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 067cd098fd6f43beb316e55bdf29fb43, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::BathhouseEntrance
+--- !u!1 &1843398285
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1843398288}
+  - component: {fileID: 1843398286}
+  - component: {fileID: 1843398287}
+  m_Layer: 0
+  m_Name: GiantHand Grab Feedback
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1843398286
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1843398285}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c1dcf7475cc2b046ad13ed1f9dc2184, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TidePool.GiantHand.AutoGrasp.GiantHandGrabFeedback
+  pool: {fileID: 1025213264}
+  view: {fileID: 330585548}
+  source: {fileID: 1843398287}
+  impact: {fileID: 8300000, guid: d9ad27d0d1ef00f4b81055f73703fe33, type: 3}
+--- !u!82 &1843398287
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1843398285}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: -938485149995365106, guid: 40e2f5d9f432b5b46abc511e3171e042, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 0.8
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 2.3
+  MaxDistance: 24
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.72
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!4 &1843398288
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1843398285}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1455186527}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &910100004
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 910100005}
+  m_Layer: 0
+  m_Name: Doorway Grab Boundary
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &910100005
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910100004}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 8, y: 0, z: 54.22}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -47434,6 +47633,7 @@ SceneRoots:
   - {fileID: 427921511}
   - {fileID: 850096191}
   - {fileID: 995335444}
+  - {fileID: 910100005}
   - {fileID: 1531543986}
   - {fileID: 437412940}
   - {fileID: 1455186527}

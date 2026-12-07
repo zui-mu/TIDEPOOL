@@ -190,7 +190,11 @@ public static class GirlPlayerIntegrationTest
                     else {stage=10;frames=0;}break;
                 case 9:
                     Keys();if(frames<12)return;
-                    Check(bridge.GetComponentsInChildren<SkinnedMeshRenderer>().All(r=>r.forceRenderingOff),"Dry-region camera hides all girl meshes");
+                    var dryGuard = camera.GetComponent<DryRegionCameraGuard>();
+                    bool activeDryRegion = dryGuard.dryRegion.isActiveAndEnabled;
+                    Check(dryGuard.IsPlayerInside == activeDryRegion &&
+                          bridge.GetComponentsInChildren<SkinnedMeshRenderer>().All(r=>r.forceRenderingOff == activeDryRegion),
+                          "Only an active dry region overrides the camera and hides the character meshes");
                     Teleport(spawn);Next();break;
                 case 10:
                     Keys();if(frames<30)return;

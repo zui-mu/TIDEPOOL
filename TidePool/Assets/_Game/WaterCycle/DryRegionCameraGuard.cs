@@ -29,7 +29,12 @@ public sealed class DryRegionCameraGuard : MonoBehaviour
     void OnDisable() { SetHidden(false); }
     void LateUpdate()
     {
-        if (!player || !dryRegion) return;
+        if (!player || !dryRegion || !dryRegion.isActiveAndEnabled)
+        {
+            IsPlayerInside = false;
+            SetHidden(false);
+            return;
+        }
         Vector3 p = dryRegion.transform.InverseTransformPoint(player.position);
         Vector3 h = dryRegion.size * .5f;
         IsPlayerInside = Mathf.Abs(p.x) < h.x && Mathf.Abs(p.y) < h.y && Mathf.Abs(p.z) < h.z;

@@ -10,6 +10,7 @@ Shader "TidePool/Bathhouse/Spiral Tile"
         _DampB ("Damp center and strength B", Vector) = (0,0,0,0)
         _DampC ("Damp center and strength C", Vector) = (0,0,0,0)
         _DampD ("Damp center and strength D", Vector) = (0,0,0,0)
+        _RunoffPathCount ("Active runoff paths", Float) = 0
     }
     SubShader
     {
@@ -30,6 +31,8 @@ Shader "TidePool/Bathhouse/Spiral Tile"
                 half4 _BaseColor, _JointColor;
                 float _TileSize, _Smoothness;
                 float4 _DampA, _DampB, _DampC, _DampD;
+                float _RunoffPathCount;
+                float4 _RunoffPaths[64];
             CBUFFER_END
 
             struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
@@ -59,6 +62,28 @@ Shader "TidePool/Bathhouse/Spiral Tile"
                 return center.w * (1 - smoothstep(.15, 1.1, length(offset) + grain));
             }
 
+            half RunoffFilm(float3 world)
+            {
+                half runoff = 0;
+                for (int i = 0; i < (int)_RunoffPathCount; i++)
+                {
+                    float4 path = _RunoffPaths[i];
+                    if (abs(world.y - path.y) > .155) continue;
+                    float2 radial = normalize(path.xz);
+                    float2 tangent = float2(-radial.y, radial.x);
+                    float2 offset = world.xz - path.xz;
+                    float along = -dot(offset, radial);
+                    float wobble = sin(along * 2.7 + path.w) * .075 + sin(along * 4.3 - path.w) * .035;
+                    float across = abs(dot(offset, tangent) + wobble);
+                    float width = .14 + .14 * exp(-max(along, 0) * 2.4) + .045 * sin(along * 4.7 + path.w);
+                    float mask = smoothstep(-.38, .08, along) * (1 - smoothstep(width * .48, width, across)) *
+                        (1 - smoothstep(2.8, 3.2, along));
+                    float ripples = .88 + .12 * sin(along * 34 + across * 16 - _Time.y * 4 + path.w);
+                    runoff = max(runoff, mask * ripples);
+                }
+                return runoff;
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 cell = input.uv / max(_TileSize, .01);
@@ -74,9 +99,11 @@ Shader "TidePool/Bathhouse/Spiral Tile"
                               .07 * sin(dot(input.world, float3(4.5, 7.0, -13.3))) + .12 * variation;
                 half damp = max(max(DampPatch(input.world, _DampA, grain), DampPatch(input.world, _DampB, grain)),
                                 max(DampPatch(input.world, _DampC, grain), DampPatch(input.world, _DampD, grain)));
+                half runoff = RunoffFilm(input.world);
                 SurfaceData surface = (SurfaceData)0;
-                surface.albedo = lerp(_JointColor.rgb * tint, glaze, inside) * (1 - .18h * damp);
+                surface.albedo = lerp(_JointColor.rgb * tint, glaze, inside) * (1 - .18h * max(damp, runoff));
                 surface.smoothness = lerp(.19h, _Smoothness + .07h * damp, inside);
+                surface.smoothness = lerp(surface.smoothness, .49h, runoff);
                 surface.occlusion = 1;
                 surface.normalTS = half3(0,0,1);
                 surface.alpha = 1;

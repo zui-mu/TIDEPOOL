@@ -87,6 +87,9 @@ public static class BathhouseFlowCheck
             {
                 var cycle = Object.FindAnyObjectByType<PoolWaterCycle>();
                 var controller = cycle.player.GetComponent<CharacterController>();
+                var guard = Camera.main.GetComponent<DryRegionCameraGuard>();
+                Require(guard && guard.dryRegion && !guard.dryRegion.isActiveAndEnabled,
+                    "The old dry square outside the passage is disabled in the actual scene.");
                 // Walk through the actual trigger in each invalid state, then during the open window.
                 foreach (var expected in new[] { PoolWaterCycle.Phase.Pool, PoolWaterCycle.Phase.Empty, PoolWaterCycle.Phase.Flooded, PoolWaterCycle.Phase.Filling })
                 {

@@ -26,6 +26,7 @@ namespace TidePool.Settings
         [SerializeField] private InputSystemUIInputModule input;
         [SerializeField] private MainMenuController loginMenu;
         [SerializeField] private PoolLetterPickup letter;
+        private PoolLetterPickup[] bathhouseLetters;
         [SerializeField] private PoolWaterCycle pool;
         [SerializeField] private BathhouseEntrance bathhouseDoor;
         [SerializeField] private bool ownsEventSystem;
@@ -42,15 +43,29 @@ namespace TidePool.Settings
         private bool ownsPause;
         private bool returning;
         private bool openingWasReady;
+        private bool hideGameplayEntry;
         private float previousTimeScale;
         private bool previousAudioPause;
         private CursorLockMode previousCursorLock;
         private bool previousCursorVisibility;
 
         public bool IsOpen => modalHost == this;
+        public bool IsReadingLetter => ReadingLetter;
         public static bool BlocksGameplayInput => modalHost != null || Time.frameCount <= blockThroughFrame;
         public static bool HandlesLetterEscape(Scene scene) =>
-            FindInScene<SettingsHost>(scene) is { isActiveAndEnabled: true } host && host.letter;
+            FindInScene<SettingsHost>(scene) is { isActiveAndEnabled: true } host && host.ReadingLetter;
+
+        private PoolLetterPickup ReadingLetter
+        {
+            get
+            {
+                if (letter && letter.IsReading) return letter;
+                if (bathhouseLetters != null)
+                    foreach (var note in bathhouseLetters)
+                        if (note && note.IsReading) return note;
+                return null;
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetInputState()
@@ -86,7 +101,10 @@ namespace TidePool.Settings
             if (!loginMenu && !pool)
             {
                 bathhouseAim = FindInScene<BathhouseAimController>(gameObject.scene);
-                letter = FindInScene<PoolLetterPickup>(gameObject.scene);
+                var notes = new System.Collections.Generic.List<PoolLetterPickup>();
+                foreach (var root in gameObject.scene.GetRootGameObjects())
+                    notes.AddRange(root.GetComponentsInChildren<PoolLetterPickup>(true));
+                bathhouseLetters = notes.ToArray();
             }
             settings = GameSettingsRuntime.Instance;
             UpdateEntry();
@@ -114,9 +132,9 @@ namespace TidePool.Settings
 
             if (!CanUseSettings()) return;
             if (bathhouseAim && bathhouseAim.IsAiming) return;
-            if (letter && letter.IsReading)
+            if (ReadingLetter is { } reading)
             {
-                letter.CloseLetter();
+                reading.CloseLetter();
                 blockThroughFrame = Time.frameCount;
                 return;
             }
@@ -126,9 +144,15 @@ namespace TidePool.Settings
 
         private void OpenFromButton() => TryOpen();
 
+        public void HideGameplayEntry()
+        {
+            hideGameplayEntry = true;
+            UpdateEntry();
+        }
+
         public bool TryOpen()
         {
-            if (!settings || modalHost || !CanUseSettings() || (letter && letter.IsReading))
+            if (!settings || modalHost || !CanUseSettings() || ReadingLetter)
                 return false;
 
             if (bathhouseAim) bathhouseAim.EndAim();
@@ -227,7 +251,7 @@ namespace TidePool.Settings
                 if (input.gameObject.activeSelf != available)
                     input.gameObject.SetActive(available);
             }
-            bool show = available && !IsOpen && (!letter || !letter.IsReading);
+            bool show = available && !IsOpen && !ReadingLetter && !hideGameplayEntry;
             if (entry.gameObject.activeSelf != show)
                 entry.gameObject.SetActive(show);
         }

@@ -65,20 +65,9 @@ public static class BathhouseWaterJetAuthoring
         }
 
         var target = Child(group, "Main eye water target");
-        var bounds = eye.GetComponent<MeshRenderer>().bounds;
-        target.position = bounds.center;
-        var ball = Ensure<SphereCollider>(target.gameObject);
-        ball.isTrigger = true;
-        ball.radius = Mathf.Max(bounds.extents.x, bounds.extents.y, bounds.extents.z);
-        var tear = chandelier.Find("Pearl tear lights").Cast<Transform>()
-            .Where(item => item.position.y < eye.position.y)
-            .OrderBy(item => (item.position - (eye.position - Vector3.up * .63f)).sqrMagnitude).First();
-        if (Vector3.Distance(tear.position, eye.position - Vector3.up * .63f) > .1f)
-            throw new InvalidOperationException("The main eye's existing luminous drop could not be identified.");
         var playerAudio = girl.GetComponent<AudioSource>();
-        var reaction = Ensure<SpiralEyeWaterReaction>(target.gameObject);
-        Bind(reaction, ("hitCollider", ball), ("tear", tear), ("source", Sound(target.gameObject, playerAudio)),
-            ("impactSound", Clip("Landing_02")));
+        InstallTargets(scene);
+        var reaction = target.GetComponent<SpiralEyeWaterReaction>();
 
         var waterEffects = Child(group, "Short water jet");
         var line = Ensure<LineRenderer>(waterEffects.gameObject);
@@ -120,6 +109,42 @@ public static class BathhouseWaterJetAuthoring
         Bind(aim, ("movement", girl.GetComponent<PlayerMovement>()), ("capsule", girl.GetComponent<CharacterController>()),
             ("girl", girl), ("cameraFollow", camera), ("jet", jet), ("sightTarget", target), ("aimArea", box),
             ("stairSurface", treads), ("hint", hint.gameObject), ("reticle", reticle.gameObject), ("shooting", clip));
+        EditorSceneManager.MarkSceneDirty(scene);
+    }
+
+    internal static void InstallTargets(Scene scene)
+    {
+        var roots = scene.GetRootGameObjects();
+        var group = roots.Single(root => root.name == Group).transform;
+        var chandelier = roots.Single(root => root.name == "Eye Tear Chandelier").transform;
+        var tears = chandelier.Find("Pearl tear lights").Cast<Transform>().ToArray();
+        var player = roots.Single(root => root.GetComponent<GirlPlayerAnimation>());
+        var wanted = new System.Collections.Generic.HashSet<Transform>();
+        foreach (var gaze in roots.Select(root => root.GetComponent<SpiralEyeGaze>()).Where(gaze => gaze))
+        {
+            Transform eye = gaze.Globe;
+            bool main = eye.name == "WallEye pendant 05";
+            var target = Child(group, main ? "Main eye water target" : eye.name + " water target");
+            wanted.Add(target);
+            var bounds = eye.GetComponent<MeshRenderer>().bounds;
+            target.position = bounds.center;
+            var ball = Ensure<SphereCollider>(target.gameObject);
+            ball.isTrigger = true;
+            ball.radius = Mathf.Max(bounds.extents.x, bounds.extents.y, bounds.extents.z);
+            var tear = tears.Where(item => item.position.y < eye.position.y &&
+                Vector3.ProjectOnPlane(item.position - eye.position, Vector3.up).sqrMagnitude < .0025f)
+                .OrderByDescending(item => item.position.y).FirstOrDefault();
+            if (!tear)
+                throw new InvalidOperationException("Missing the pendant's luminous drop: " + eye.name);
+            var reaction = Ensure<SpiralEyeWaterReaction>(target.gameObject);
+            Bind(reaction, ("hitCollider", ball), ("tear", tear), ("source", Sound(target.gameObject, player.GetComponent<AudioSource>())),
+                ("impactSound", Clip("Landing_02")), ("gaze", gaze));
+        }
+        foreach (var item in group.GetComponentsInChildren<SpiralEyeWaterReaction>())
+        {
+            if (!wanted.Contains(item.transform))
+                UnityEngine.Object.DestroyImmediate(item.gameObject);
+        }
         EditorSceneManager.MarkSceneDirty(scene);
     }
 

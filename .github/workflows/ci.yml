@@ -21,5 +21,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
       - run: node --test scripts/ci/check-repository.test.mjs
       - run: node scripts/ci/check-repository.mjs

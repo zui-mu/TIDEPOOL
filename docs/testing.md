@@ -2,19 +2,24 @@
 
 ## GitHub Actions
 
-推送及面向 `main` 的 PR 会运行 `Repository rules`，PR 编辑正文也会重新检查。PR 校验 GitHub 生成的试合并结果，便于在合入前发现两条分支之间的冲突。检查范围见 [Unity 工程 Spec](../TidePool/SPEC.md#验证边界)。
+推送及面向 `main` 的 PR 会运行 `Repository rules`，PR 编辑正文也会重新检查。PR 校验 GitHub 生成的试合并结果。线上只运行仓库规则和静态检查，验证范围见 [Unity 工程 Spec](../TidePool/SPEC.md#验证边界)。
 
 ## 本地验证
 
-在仓库根运行以下命令可执行基础 CI 检查和本地 Unity 回归。Unity 套件会打开正式场景并刷新已有角色报告，请在独立检出中运行。`UNITY_EDITOR` 应指向本机已激活的编辑器可执行文件。
+在仓库根使用 Node.js 24 运行与 GitHub Actions 相同的仓库检查。分支名请替换为实际名称。核对 PR 正文时加 `--body-file <正文文件>`。
 
 ```sh
 node --test scripts/ci/check-repository.test.mjs
 node scripts/ci/check-repository.mjs --base origin/main --head HEAD --branch ci/check-workflow
-node scripts/ci/run-unity.mjs
 ```
 
-分支名请替换为实际名称，核对 PR 正文时加 `--body-file <正文文件>`。每次 Unity 运行将新日志和本次生成的 JSON 放在 `TidePool/Logs/ci/run-*/`。水位回归在正式池厅模拟 E 排水和拾信、Esc 结束阅读、R 复位，长时间的水位变化通过游戏已有的推进方法加速。角色动作、碰撞、读取信件期间的水位变化和输入响应由 Play Mode 验证。
+要运行 Unity 回归，在独立检出的仓库根将 [`.env.example`](../.env.example) 复制为 `.env.local`，把 `UNITY_EDITOR` 填成本机已激活的 Unity 编辑器绝对路径。仅在使用非默认 MySQL 配置时填写 `TIDEPOOL_MYSQL_CONFIG`，其值为工程外配置 JSON 的绝对路径。已有进程环境变量优先于文件里的值。
+
+```sh
+node --env-file=.env.local scripts/ci/run-unity.mjs
+```
+
+Unity 套件会打开正式场景并刷新已有角色报告。每次运行将新日志和本次生成的 JSON 放在 `TidePool/Logs/ci/run-*/`。水位回归在正式池厅模拟 E 排水和拾信、Esc 结束阅读、R 复位，长时间的水位变化通过游戏已有的推进方法加速。角色动作、碰撞、读取信件期间的水位变化和输入响应由 Play Mode 验证。
 
 批处理运行期间临时关闭编辑器的启动搜索索引，以避免新检出中空索引干扰 Play 回归；结束时恢复本地搜索设置。
 

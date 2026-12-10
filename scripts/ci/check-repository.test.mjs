@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('./check-repository.mjs', import.meta.url));
+const scene = 'Assets/Start.unity';
+const sceneGuid = '1'.repeat(32);
+const sceneSettings = 'TidePool/ProjectSettings/EditorBuildSettings.asset';
+const packageName = 'com.gator-dragon-games.jigglephysics';
+const packageManifest = 'TidePool/Packages/manifest.json';
+const jiggleManifest = 'sources/JigglePhysics/package.json';
+const envTemplate = 'UNITY_EDITOR=\nTIDEPOOL_MYSQL_CONFIG=\n';
 const template = ['做了什么', '为什么这么做', '可观测的结果是什么', '有什么收益/风险']
   .map(title => '## ' + title + '\n\n<!-- 填写本段 -->\n').join('\n');
 
@@ -36,6 +43,14 @@ function fixture(t) {
   write('.github/PULL_REQUEST_TEMPLATE.md', template);
   write('TidePool/Assets/old.cs', '// old\n');
   write('TidePool/Assets/old.cs.meta', 'guid: 1\n');
+  write('TidePool/' + scene, 'scene contents\n');
+  write('TidePool/' + scene + '.meta', 'guid: ' + sceneGuid + '\n');
+  write(sceneSettings, sceneList());
+  write(packageManifest, JSON.stringify({ dependencies: { [packageName]: 'file:../../sources/JigglePhysics' } }));
+  write(jiggleManifest, JSON.stringify({ name: packageName }));
+  write(jiggleManifest + '.meta', 'guid: ' + '4'.repeat(32) + '\n');
+  write('.env.example', envTemplate);
+  write('.gitignore', readFileSync(new URL('../../.gitignore', import.meta.url)));
   const base = commit();
   const run = (args = ['--base', base, '--head', 'HEAD', '--branch', 'ci/check'], env = {}) => {
     const result = spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...env } });
@@ -43,6 +58,21 @@ function fixture(t) {
     return { status: result.status, output: result.stdout + result.stderr };
   };
   return { base, cwd, git, write, commit, run };
+}
+
+function sceneList(path = scene, guid = sceneGuid) {
+  return [
+    'EditorBuildSettings:',
+    '  m_Scenes:',
+    '  - enabled: 0',
+    '    path: Assets/Disabled.unity',
+    '    guid: ' + '2'.repeat(32),
+    '  - enabled: 1',
+    '    path: ' + path,
+    '    guid: ' + guid,
+    '  m_configObjects: {}',
+    '',
+  ].join('\n');
 }
 
 test('first branch push compares against its fork point and accepts paired asset renames', t => {
@@ -102,4 +132,81 @@ test('raw Git blobs with an LFS attribute and whitespace regressions both fail',
   const whitespace = f.run();
   assert.equal(whitespace.status, 1);
   assert.match(whitespace.output, /trailing whitespace/);
+});
+
+test('checks enabled scene paths and GUIDs from the committed tree', t => {
+  const f = fixture(t);
+  assert.equal(f.run().status, 0);
+
+  f.write(sceneSettings, sceneList('Assets/Missing.unity'));
+  f.commit();
+  const missing = f.run();
+  assert.equal(missing.status, 1, missing.output);
+  assert.match(missing.output, /Enabled scene is missing: Assets\/Missing\.unity/);
+
+  f.write(sceneSettings, sceneList(scene, '3'.repeat(32)));
+  f.commit();
+  f.write(sceneSettings, sceneList());
+  const wrongGuid = f.run();
+  assert.equal(wrongGuid.status, 1, wrongGuid.output);
+  assert.match(wrongGuid.output, /Enabled scene GUID mismatch: Assets\/Start\.unity/);
+});
+
+test('resolves the project-local Jiggle Physics package and checks its name', t => {
+  const f = fixture(t);
+  f.write(packageManifest, JSON.stringify({ dependencies: { [packageName]: 'file:../../sources/missing' } }));
+  f.commit();
+  const missing = f.run();
+  assert.equal(missing.status, 1, missing.output);
+  assert.match(missing.output, /Jiggle Physics package manifest is missing/);
+
+  f.write(packageManifest, JSON.stringify({ dependencies: { [packageName]: 'file:../../sources/JigglePhysics' } }));
+  f.write(jiggleManifest, JSON.stringify({ name: 'com.example.another-package' }));
+  f.commit();
+  const wrongName = f.run();
+  assert.equal(wrongName.status, 1, wrongName.output);
+  assert.match(wrongName.output, /Jiggle Physics package name mismatch/);
+});
+
+test('allows the tracked environment template and rejects a force-added local environment file', t => {
+  const f = fixture(t);
+  f.write('TidePool/.env.local', 'UNITY_EDITOR=C:/example/editor.exe\n');
+  assert.match(f.git('check-ignore', '--no-index', '--', 'TidePool/.env.local'), /\.env\.local/);
+  assert.ok(f.git('ls-files', '--', '.env.example').includes('.env.example'));
+  assert.equal(f.run().status, 0);
+
+  f.git('add', '-f', '--', 'TidePool/.env.local');
+  f.commit();
+  const result = f.run();
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /Local environment file is tracked: TidePool\/\.env\.local/);
+  assert.doesNotMatch(result.output, /C:\/example/);
+});
+
+test('rejects filled or missing environment templates without printing values', t => {
+  const f = fixture(t);
+  f.write('.env.example', envTemplate.replace('UNITY_EDITOR=', 'UNITY_EDITOR=example-local-value'));
+  f.commit();
+  const filled = f.run();
+  assert.equal(filled.status, 1, filled.output);
+  assert.match(filled.output, /must contain only blank UNITY_EDITOR and TIDEPOOL_MYSQL_CONFIG assignments/);
+  assert.doesNotMatch(filled.output, /example-local-value/);
+
+  f.git('rm', '--', '.env.example');
+  f.commit();
+  const missing = f.run();
+  assert.equal(missing.status, 1, missing.output);
+  assert.match(missing.output, /Missing tracked \.env\.example/);
+});
+
+test('rejects a copied local MySQL configuration without printing values', t => {
+  const f = fixture(t);
+  f.write('TidePool/mysql.json', '{"password":"example-local-value"}\n');
+  assert.match(f.git('check-ignore', '--no-index', '--', 'TidePool/mysql.json'), /TidePool\/mysql\.json/);
+  f.git('add', '-f', '--', 'TidePool/mysql.json');
+  f.commit();
+  const result = f.run();
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /Local database configuration file is tracked: TidePool\/mysql\.json/);
+  assert.doesNotMatch(result.output, /example-local-value/);
 });

@@ -31,9 +31,13 @@ Desktop.ini
 /TidePool/Assets/_Game/Settings/Resources/TidePoolSettings/LocalSoundtrack.meta
 # Local credentials and configuration
 .env
+# Includes .env.local. Keep credential-free templates trackable.
 .env.*
 !.env.example
 !.env.sample
+# MySQL uses an external local JSON. Guard against accidental copies at either project root.
+/mysql.json
+/TidePool/mysql.json
 *.pfx
 *.p12
 *.keystore

@@ -150,6 +150,14 @@ test('checks enabled scene paths and GUIDs from the committed tree', t => {
   const wrongGuid = f.run();
   assert.equal(wrongGuid.status, 1, wrongGuid.output);
   assert.match(wrongGuid.output, /Enabled scene GUID mismatch: Assets\/Start\.unity/);
+
+  f.git('rm', '--', 'TidePool/' + scene);
+  f.write('TidePool/' + scene + '/asset.txt', 'a directory is not a scene\n');
+  f.write('TidePool/' + scene + '/asset.txt.meta', 'guid: ' + '5'.repeat(32) + '\n');
+  f.commit();
+  const directory = f.run();
+  assert.equal(directory.status, 1, directory.output);
+  assert.match(directory.output, /Enabled scene is missing: Assets\/Start\.unity/);
 });
 
 test('resolves the project-local Jiggle Physics package and checks its name', t => {

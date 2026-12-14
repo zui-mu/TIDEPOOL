@@ -3,6 +3,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using TidePool.Settings;
 
+//随开场演出和涨水进度调整曝光、色调与光照
 // Changes a runtime-only copy of the volume. The cold daylight source profile is preserved.
 [DefaultExecutionOrder(920)]
 public sealed class FloodAtmosphere : MonoBehaviour
@@ -20,6 +21,8 @@ public sealed class FloodAtmosphere : MonoBehaviour
     float initialExposure,initialVignette,initialSunIntensity;
     Color initialFilter,initialSunColor;
     GameSettingsRuntime settings;
+
+    //获取运行时后处理配置，记录初始曝光、滤色、暗角和光照
     void Awake()
     {
         if(!globalVolume)return;
@@ -30,7 +33,11 @@ public sealed class FloodAtmosphere : MonoBehaviour
         initialVignette=vignette.intensity.value;
         if(sun){initialSunColor=sun.color;initialSunIntensity=sun.intensity;}
     }
+
+    //获取全局设置，用于读取玩家调节的亮度
     void Start() => settings = GameSettingsRuntime.Instance;
+
+    //开场时读取演出强度，涨水时按经过时间平滑增加效果
     void LateUpdate()
     {
         if(!cycle || adjustment==null)return;
@@ -44,6 +51,8 @@ public sealed class FloodAtmosphere : MonoBehaviour
         }
         Apply(t);
     }
+
+    //按效果强度混合曝光、滤色和暗角，并叠加玩家设置的亮度偏移
     void Apply(float value)
     {
         Blend=value;
@@ -53,11 +62,14 @@ public sealed class FloodAtmosphere : MonoBehaviour
         adjustment.colorFilter.Override(Color.Lerp(initialFilter,floodColor,value));
         vignette.intensity.Override(Mathf.Lerp(initialVignette,finalVignette,value));
         vignette.smoothness.Override(.6f);
+        //随效果增强，让主光偏蓝并降低亮度
         if(sun)
         {
             sun.color=Color.Lerp(initialSunColor,new Color(.45f,.72f,1),value);
             sun.intensity=initialSunIntensity*Mathf.Lerp(1,.55f,value);
         }
     }
+
+    //组件禁用时将涨水效果的混合权重归零
     void OnDisable(){Apply(0);}
 }

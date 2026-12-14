@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-
+//蒸汽、雾效与淋浴总控组件
 public sealed class SpiralBathhouseSteam : MonoBehaviour
 {
     [Serializable]

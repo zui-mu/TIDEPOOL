@@ -12,7 +12,7 @@ namespace TidePool.Settings.Editor
             GameSettingsData values = store.Load();
             Require(values.MasterVolume == 0.8f && values.MusicVolume == 0.6f &&
                 values.EffectsVolume == 0.8f && !values.Muted &&
-                values.Brightness == 0f && values.FrameRate == 0 &&
+                values.Brightness == 0f && values.FrameRate == 60 &&
                 values.DisplayMode == DisplayPreference.ProjectDefault, "Wrong first-run settings.");
             Require(preferences.Saves == 0, "Loading wrote preferences.");
 

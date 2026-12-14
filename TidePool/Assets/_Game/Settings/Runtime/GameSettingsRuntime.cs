@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.SceneManagement;
 
+//全局设置、跨场景音频与显示模式预览
 namespace TidePool.Settings
 {
     [DisallowMultipleComponent]
@@ -32,6 +33,7 @@ namespace TidePool.Settings
         private AudioClip click;
         private AudioClip generatedAmbience;
 
+        //首次访问时创建全局设置对象
         public static GameSettingsRuntime Instance
         {
             get
@@ -54,6 +56,7 @@ namespace TidePool.Settings
             && displayPreview.CanConfirm(ReadDisplay());
         public float DisplaySecondsRemaining => displayPreview.SecondsRemaining(Time.realtimeSinceStartupAsDouble);
 
+        //保持单例跨场景存活，读取本机设置并记录项目默认帧率
         private void Awake()
         {
             if (instance && instance != this)
@@ -81,6 +84,7 @@ namespace TidePool.Settings
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
+        //应用已保存的设置，启动背景音乐并接入场景音效
         private void Start()
         {
             started = true;
@@ -96,12 +100,14 @@ namespace TidePool.Settings
                 RouteSceneAudio(SceneManager.GetSceneAt(i));
         }
 
+        //用真实时间检查显示预览是否超时
         private void Update()
         {
             if (displayPreview.IsExpired(Time.realtimeSinceStartupAsDouble))
                 RevertDisplayMode();
         }
 
+        //设置总音量、音乐、音效与静音，共用音频刷新流程
         public void SetMasterVolume(float value)
         {
             values.MasterVolume = value;
@@ -126,6 +132,7 @@ namespace TidePool.Settings
             ChangeAudio();
         }
 
+        //校验亮度值并标记待保存
         public void SetBrightness(float value)
         {
             values.Brightness = value;
@@ -133,6 +140,7 @@ namespace TidePool.Settings
             dirty = true;
         }
 
+        //校验并立即应用帧率设置
         public void SetFrameRate(int value)
         {
             values.FrameRate = value;
@@ -141,6 +149,7 @@ namespace TidePool.Settings
             ApplyFrameRate();
         }
 
+        //仅在设置有变更时保存
         public void Save()
         {
             if (!dirty)
@@ -149,6 +158,7 @@ namespace TidePool.Settings
             dirty = false;
         }
 
+        //记录当前显示模式和分辨率，再临时切换到目标模式
         public bool BeginDisplayMode(bool fullscreen)
         {
             if (displayPreview.Active)
@@ -168,6 +178,7 @@ namespace TidePool.Settings
             return true;
         }
 
+        //在预览有效且系统已完成切换后保存设置
         public void ConfirmDisplayMode()
         {
             DisplayConfiguration observed = ReadDisplay();
@@ -191,6 +202,7 @@ namespace TidePool.Settings
             Save();
         }
 
+        //撤销预览，恢复原来的显示模式和分辨率
         public void RevertDisplayMode()
         {
             if (!displayPreview.Active)
@@ -200,12 +212,14 @@ namespace TidePool.Settings
             Screen.SetResolution(previous.Width, previous.Height, (FullScreenMode)previous.Mode);
         }
 
+        //播放设置界面的点击音效
         public void PlayClick()
         {
             if (ui && click)
                 ui.PlayOneShot(click);
         }
 
+        //窗口失去焦点或退出游戏时保存待写入的设置
         private void OnApplicationFocus(bool focused)
         {
             if (!focused)
@@ -217,6 +231,7 @@ namespace TidePool.Settings
             Save();
         }
 
+        //解除场景加载监听，并清理运行时合成的音频
         private void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
@@ -229,6 +244,7 @@ namespace TidePool.Settings
                 Destroy(generatedAmbience);
         }
 
+        //校验音量设置，音频初始化后立即刷新混音器
         private void ChangeAudio()
         {
             values = GameSettingsStore.Validated(values);
@@ -237,6 +253,7 @@ namespace TidePool.Settings
                 ApplyAudio();
         }
 
+        //创建两个音源，音乐走 Music 分组，按钮声走 Effects 分组
         private void InstallAudio()
         {
             if (!mixer || !effectsGroup)
@@ -251,6 +268,7 @@ namespace TidePool.Settings
                 return;
             }
             music = CreateSource("Session soundtrack", musicGroup);
+            //优先加载本地配乐，缺失时用合成的环境底音，音源设为循环
             var clip = Resources.Load<AudioClip>(LocalMusicResource);
             if (!clip)
                 clip = generatedAmbience = GameSettingsAudioSynth.CreateAmbience();
@@ -260,6 +278,7 @@ namespace TidePool.Settings
             click = GameSettingsAudioSynth.CreateClick();
         }
 
+        //创建跨场景设置对象的子音源，允许在监听器暂停时继续播放
         private AudioSource CreateSource(string label, AudioMixerGroup group)
         {
             var child = new GameObject(label);
@@ -271,6 +290,7 @@ namespace TidePool.Settings
             return source;
         }
 
+        //将音量转为分贝写入混音器，静音时压低总音量并保留各滑杆的值
         private void ApplyAudio()
         {
             if (!mixer)
@@ -285,6 +305,7 @@ namespace TidePool.Settings
             RouteSceneAudio(scene);
         }
 
+        //为三个正式场景中尚未分组的音源绑定 Effects 分组
         private void RouteSceneAudio(Scene scene)
         {
             if (!effectsGroup || !scene.isLoaded ||
@@ -300,6 +321,7 @@ namespace TidePool.Settings
             }
         }
 
+        //自定义帧率时关闭垂直同步，选回默认档时恢复项目设置
         private void ApplyFrameRate()
         {
             QualitySettings.vSyncCount = values.FrameRate == 0 ? defaultVSync : 0;
@@ -311,11 +333,13 @@ namespace TidePool.Settings
             return fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
         }
 
+        //读取系统当前生效的显示模式和分辨率
         private static DisplayConfiguration ReadDisplay()
         {
             return new DisplayConfiguration((int)Screen.fullScreenMode, Screen.width, Screen.height);
         }
 
+        //无边框全屏使用桌面分辨率，窗口模式优先使用上次尺寸
         private void RequestDisplay(bool fullscreen)
         {
             DisplayInfo display = Screen.mainWindowDisplayInfo;
@@ -324,12 +348,13 @@ namespace TidePool.Settings
             if (desktopWidth <= 0 || desktopHeight <= 0)
                 return;
             int width = fullscreen ? desktopWidth : Mathf.Min(desktopWidth,
-                lastWindowWidth > 0 ? lastWindowWidth : Mathf.RoundToInt(desktopWidth * 0.8f));
+                lastWindowWidth > 0 ? lastWindowWidth : 1280);
             int height = fullscreen ? desktopHeight : Mathf.Min(desktopHeight,
-                lastWindowHeight > 0 ? lastWindowHeight : Mathf.RoundToInt(desktopHeight * 0.8f));
+                lastWindowHeight > 0 ? lastWindowHeight : 720);
             Screen.SetResolution(width, height, RequestedMode(fullscreen));
         }
 
+        //通过 PlayerPrefs 读写本机的设置数据
         private sealed class LocalPreferences : IGameSettingsPreferences
         {
             public float GetFloat(string key, float fallback) => PlayerPrefs.GetFloat(key, fallback);

@@ -47,6 +47,8 @@ ArmLab 的当前输入直接使用新版 Input System：
 
 在课程演示机上也要单独准备本机 MySQL、应用账号和配置文件。工程内可选的本地配乐未入库，从 Git 取回的工程使用内置循环环境音。分发带第三方曲目的包前应确认曲目的使用与分发许可。
 
+准备 Windows 课程包时，在 `File → Build Profiles` 中选择 `TidePool Windows Course`。确认使用全局正式场景列表、`ZuiMu / TidePool` 版本 `1.1.0`，以及工程的 [Windows 交付设置](TidePool/SPEC.md#windows-课程交付)。先检查 `Assets/_Game/Settings/Resources/TidePoolSettings` 中没有本地试听曲目，再将构建输出保存到仓库外的新版本目录。交付时保留 `.exe` 和同目录的全部运行文件，并随附账号部署说明。
+
 角色当前移动跳已缩短准备／恢复，头发采用 Jiggle。更精确的行为与研究完成范围请读对应 Spec，不能仅凭演示能运行就认定课程要求已全部达成。
 
 ## 仓库边界

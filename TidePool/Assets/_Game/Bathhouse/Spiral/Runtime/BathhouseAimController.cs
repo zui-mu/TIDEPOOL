@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
+//瞄准与喷水射击
 namespace TidePool.Bathhouse
 {
     [DefaultExecutionOrder(-100)]
@@ -77,15 +78,18 @@ namespace TidePool.Bathhouse
                 return;
             }
 
+            //读取键盘和鼠标
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
             bool swap = keyboard?.qKey.wasPressedThisFrame == true;
             bool exit = keyboard?.escapeKey.wasPressedThisFrame == true;
+            //判断游戏是否暂停
             bool inputBlocked = Time.timeScale == 0 || SettingsHost.BlocksGameplayInput;
             bool canStand = !inputBlocked && movement.isActiveAndEnabled && !movement.IsMovementLocked &&
                 capsule.enabled && movement.HasMotionSample && movement.IsGrounded &&
                 movement.PlanarVelocity.sqrMagnitude < .035f * .035f && IsOnStairs();
             stillTime = canStand ? stillTime + Time.deltaTime : 0;
+            //没瞄准但是静止站着就进入提升提示
             if (hint) hint.SetActive(!IsAiming && stillTime >= standSeconds);
 
             if (!IsAiming)
@@ -94,7 +98,7 @@ namespace TidePool.Bathhouse
                     Begin();
                 return;
             }
-
+            //强制退出
             // Handle cancellation before reading a click or crossing the committed animation frame.
             if (swap || exit || !canStand || !girl.animator.isActiveAndEnabled || !jet.isActiveAndEnabled ||
                 !movement.OwnsMovementInput(this) || !cameraFollow.OwnsShoulderView(this))
@@ -111,27 +115,38 @@ namespace TidePool.Bathhouse
             }
 
             float lastFrame = shooting.length * shooting.frameRate;
+
             switch (state)
             {
+                //抬手阶段，过渡瞄准动画混合权重
                 case AimState.Raising:
                     poseWeight = Mathf.MoveTowards(poseWeight, 1f, Time.deltaTime / transitionSeconds);
                     if (poseWeight >= 1f) state = AimState.Ready;
                     break;
+                //瞄准姿势
                 case AimState.Ready:
+                    //检测到鼠标，上一帧鼠标左键松开，这一帧左键按下，鼠标没有在界面其它ui元素比如设置上
                     if (mouse != null && releasedClick && mouse.leftButton.wasPressedThisFrame && !PointerOverUi(mouse))
                     {
+                        //状态切换为正在射击
                         state = AimState.Shooting;
+                        //把动画播放进度重置到“持稳起手帧”（holdFrame），从这一帧开始往后播放发力喷水的动作。
                         shotFrame = holdFrame;
+                        //把“本次射击是否已经喷过水”的标记清零，保证这一发待会儿能正常触发喷水。
                         emitted = false;
                     }
                     break;
+                //播发射动作
                 case AimState.Shooting:
+                    //人物动画
                     shotFrame = Mathf.Min(lastFrame, shotFrame + Time.deltaTime * shooting.frameRate);
+                    //动作到了出水那一帧emissionFrame
                     if (!emitted && shotFrame >= emissionFrame)
                     {
                         emitted = true;
                         emitAfterAnimation = true;
                     }
+                    //喷水动画放完了
                     if (shotFrame >= lastFrame && !emitAfterAnimation)
                     {
                         state = AimState.Ready;
@@ -166,13 +181,17 @@ namespace TidePool.Bathhouse
 
         private void Begin()
         {
+            //向移动脚本申请暂时接管并屏蔽普通移动
             if (!movement.TrySuppressMovementInput(this)) return;
+            //向摄像机申请开启越肩视角并缩窄视野
             if (!cameraFollow.TryBeginShoulderView(this, shoulderFov))
             {
                 movement.ReleaseMovementInput(this);
                 return;
             }
+            //记下原来的鼠标状态
             previousLock = Cursor.lockState;
+            //把鼠标锁定在屏幕中心并隐藏光标
             previousCursorVisible = Cursor.visible;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
@@ -195,7 +214,9 @@ namespace TidePool.Bathhouse
 
         private void UpdateView()
         {
+            //动作
             float weight = Mathf.SmoothStep(0f, 1f, poseWeight);
+            //朝向：基准朝向＋鼠标水平旋转
             Quaternion turned = aimFacing * Quaternion.Euler(0, lookOffset.x, 0);
             girl.visualRoot.rotation = Quaternion.Slerp(enteringFacing, turned, weight);
             cameraFollow.SetShoulderView(this, ShoulderFocus(), turned * shoulderOffset, aimPoint, lookOffset, weight);
@@ -208,26 +229,35 @@ namespace TidePool.Bathhouse
             return focus;
         }
 
+        //获取场景的 UI 事件系统
         private bool PointerOverUi(Mouse mouse)
         {
             var system = EventSystem.current;
             if (!system) return false;
+            //所以检测点取屏幕正中心
             Vector2 position = IsAiming ? (Vector2)view.pixelRect.center : mouse?.position.ReadValue() ?? Vector2.zero;
+            //向该位置发射 UI 检测射线，只要命中了任何 GraphicRaycaster（常规 2D UI 元素），就返回 true
             system.RaycastAll(new PointerEventData(system) { position = position }, uiHits);
             return uiHits.Exists(hit => hit.module is UnityEngine.UI.GraphicRaycaster);
         }
 
+        //更新射击与准星
         private void UpdateShot()
         {
             if (!movement.OwnsMovementInput(this)) return;
+            //从屏幕正中央 (0.5, 0.5) 向前射出一条视线射线。
             Ray sight = view.ViewportPointToRay(new Vector3(.5f, .5f));
+            //检查之前在 Shooting 状态里立下的待办旗标：是不是刚好播到出水帧、等着现在喷水？
             if (emitAfterAnimation)
             {
                 emitAfterAnimation = false;
+                //正式调用喷水组件，沿着这条中心视线发射水柱。
                 jet.Fire(sight);
             }
+            //计算准星在 3D 世界里的真实落点
             if (!horizontalMark || !verticalMark) return;
             Vector3 endpoint = jet.IsWaterVisible ? jet.LastEndpoint : jet.PreviewEndpoint(sight);
+            //把 3D 落点投影到屏幕上，并挪动十字准星
             Vector3 screen = view.WorldToScreenPoint(endpoint);
             bool shown = screen.z > 0f && view.pixelRect.Contains(screen);
             horizontalMark.gameObject.SetActive(shown);

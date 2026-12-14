@@ -3,18 +3,21 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
+//主菜单的巨手布景、控制台和拉丝金属贴图
 internal static class MainMenuStageArt
 {
     private const string HandFinish = "Assets/_Game/GiantHand/GimbalFinish/";
     private const string Art = "Assets/_Game/MainMenu/Art/";
     private static readonly string[] Fingers = { "Thumb", "Index", "Middle", "Ring", "Little" };
 
+    //优先读取已有的按钮贴图，缺失时生成并保存
     internal static Sprite BrushedButton()
     {
         string path = Art + "Brushed Control.asset";
         var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
         if (sprite) return sprite;
         var texture = new Texture2D(256, 64, TextureFormat.RGB24, false) { name = "Brushed steel", wrapMode = TextureWrapMode.Clamp };
+        //用纵向明暗渐变和柏林噪声生成拉丝纹理
         for (int y = 0; y < texture.height; y++)
         {
             for (int x = 0; x < texture.width; x++)
@@ -33,6 +36,7 @@ internal static class MainMenuStageArt
         return sprite;
     }
 
+    //读取巨手网格，搭建主菜单布景
     internal static void Build()
     {
         var meshes = AssetDatabase.FindAssets("t:Mesh", new[] { HandFinish.TrimEnd('/') })
@@ -46,9 +50,11 @@ internal static class MainMenuStageArt
         var arm = TintedSteel("Arm");
         var wrist = TintedSteel("Wrist");
         var steel = TintedSteel("Hand");
+        //叠放金属外框和青色内板，组成控制台
         Plate(stage, frame, "Brushed steel frame", 4.28f, 4.58f, .27f, .19f, At(1230, 510, .1f));
         Plate(stage, face, "Deep teal inset", 4.01f, 4.31f, .10f, .15f, At(1230, 510, -.027f));
 
+        //依次摆放墙座、机械臂连杆、腕部和掌架
         Place(stage, arm, meshes["GH_WallCollar"], At(775, 73, .46f), new Vector3(.46f,.82f,.82f), Quaternion.Euler(12, 70, 18));
         Span(stage, arm, meshes["GH_ArmLink_01"], At(782, 78, .40f), At(1015, 166, .36f), .44f);
         Place(stage, wrist, meshes["GH_Gimbal_08_Outer"], At(1008, 167, .33f), new Vector3(.64f,.64f,.32f), Quaternion.Euler(0, 0, 30));
@@ -56,6 +62,7 @@ internal static class MainMenuStageArt
         Place(stage, steel, meshes["GH_PalmFrame"], At(1204, 235, .18f), new Vector3(2.24f,.96f,.44f),
             Quaternion.Euler(14, 0, 11));
 
+        //用与输入框一致的画布坐标布置五指，负 Z 让末端指节位于钢框前
         // Pixel coordinates share the 1600×900 frame with the actual input fields.
         // Negative Z brings the last links in front of the steel rim.
         var points = new[]
@@ -66,6 +73,7 @@ internal static class MainMenuStageArt
             new[] { At(1301,238,.13f), At(1380,246,.10f), At(1438,308,-.15f), At(1441,376,-.26f) },
             new[] { At(1336,259,.19f), At(1460,299,.09f), At(1470,401,-.17f), At(1432,489,-.27f) }
         };
+        //按四个定位点拼接每根手指的三段指节
         for (int finger = 0; finger < Fingers.Length; finger++)
         {
             for (int link = 0; link < 3; link++)
@@ -75,12 +83,15 @@ internal static class MainMenuStageArt
             }
         }
 
+        //添加冷色主光和金属轮廓光
         AddLight(stage, "Cool key", new Color(.76f,.90f,1f), 1.35f, new Vector3(23,-30,19));
         AddLight(stage, "Steel edge", new Color(.43f,.72f,1f), .52f, new Vector3(53,44,2));
     }
 
+    //将画布像素坐标转换成以画面中心为原点的布景坐标
     private static Vector3 At(float x, float y, float z) => new Vector3((x - 800f) / 100f, (450f - y) / 100f, z);
 
+    //将网格的最长轴对准两点方向，按两点距离调整长度
     private static void Span(Transform stage, Material material, Mesh mesh, Vector3 start, Vector3 end, float width)
     {
         Vector3 vector = end - start;
@@ -96,6 +107,7 @@ internal static class MainMenuStageArt
         Place(stage, material, mesh, (start + end) * .5f, dimensions, pose * Quaternion.FromToRotation(axis, Vector3.right));
     }
 
+    //按目标尺寸缩放网格，补偿网格中心偏移后摆放到位
     private static void Place(Transform stage, Material material, Mesh mesh, Vector3 center, Vector3 dimensions, Quaternion pose)
     {
         var piece = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
@@ -108,6 +120,7 @@ internal static class MainMenuStageArt
         piece.GetComponent<MeshRenderer>().sharedMaterial = material;
     }
 
+    //生成带圆角和倒角的控制台板件
     private static void Plate(Transform stage, Material material, string name, float w, float h, float depth, float radius, Vector3 center)
     {
         string path = Art + name + ".asset";
@@ -122,6 +135,7 @@ internal static class MainMenuStageArt
         const int steps = 8;
         const int count = steps * 4;
         float bevel = .048f;
+        //沿厚度方向生成三圈圆角轮廓
         for (int ring = 0; ring < 3; ring++)
         {
             float inset = ring == 0 ? bevel : 0;
@@ -137,6 +151,7 @@ internal static class MainMenuStageArt
                 }
             }
         }
+        //用三角形拼出正面，再连接相邻轮廓形成倒角和侧面
         for (int i = 1; i < count - 1; i++) triangles.AddRange(new[] { 0, i + 1, i });
         for (int ring = 0; ring < 2; ring++)
         {
@@ -161,6 +176,7 @@ internal static class MainMenuStageArt
         piece.GetComponent<MeshRenderer>().sharedMaterial = material;
     }
 
+    //创建或更新面板材质，设置底色、金属度和光滑度
     private static Material Finish(string name, Color color, float metal, float smoothness)
     {
         string path = Art + name + ".mat";
@@ -177,6 +193,7 @@ internal static class MainMenuStageArt
         return material;
     }
 
+    //复用原巨手材质的属性，给菜单模型设置统一的钢材色调
     private static Material TintedSteel(string part)
     {
         string path = Art + "Menu Steel " + part + ".mat";
@@ -194,6 +211,7 @@ internal static class MainMenuStageArt
         return material;
     }
 
+    //创建方向光并设置角度、颜色和强度
     private static void AddLight(Transform stage, string name, Color color, float intensity, Vector3 rotation)
     {
         var light = new GameObject(name, typeof(Light)).GetComponent<Light>();

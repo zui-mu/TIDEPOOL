@@ -1,12 +1,14 @@
 using System;
 using UnityEngine;
 
+//巨手自动抓取，负责伸手、接触判定、搬运和收回
 namespace TidePool.GiantHand.AutoGrasp
 {
     [DefaultExecutionOrder(60)]
     [DisallowMultipleComponent]
     public sealed class GraspController : MonoBehaviour
     {
+        //按等待、伸手、合拢、抬升、停留、放下、张开和收回切换阶段
         private enum Phase { Idle, Reach, Pinch, Lift, Hold, Lower, Open, Return }
 
         [Header("Scene")]
@@ -72,6 +74,7 @@ namespace TidePool.GiantHand.AutoGrasp
             new Vector2(-90f, 0f), new Vector2(-105f, 0f), new Vector2(-85f, 0f)
         };
 
+        //记录单指骨骼、腕部相对位置和 CCD 求解结果
         private sealed class Finger
         {
             public FingerLineView Rig;
@@ -85,6 +88,7 @@ namespace TidePool.GiantHand.AutoGrasp
                 pose.position + pose.rotation * AnchorInWrist.position,
                 pose.rotation * AnchorInWrist.rotation);
 
+            //将解算出的三个关节旋转写回手指骨骼
             public void Apply()
             {
                 Pose[] poses = Solver.LocalPoses;
@@ -128,6 +132,7 @@ namespace TidePool.GiantHand.AutoGrasp
         private readonly float[] angleScratch = new float[4];
         private readonly RaycastHit[] floorHits = new RaycastHit[12];
 
+        //校验绑定并接管手掌、手臂和手指驱动
         private void OnEnable()
         {
             if (!Application.isPlaying)
@@ -143,6 +148,7 @@ namespace TidePool.GiantHand.AutoGrasp
                 return;
             }
 
+            //启用净空检测，并在玩家运动重置时清除旧的接触采样
             clearance = new HandClearance(wrist, fingers);
             drivenPalm = palmControl;
             drivenArm = arm;
@@ -164,6 +170,7 @@ namespace TidePool.GiantHand.AutoGrasp
             outcome = "Waiting for player sample";
         }
 
+        //释放玩家和骨骼控制，恢复各指原有的手动驱动状态
         private void OnDisable()
         {
             if (drivenPlayer) drivenPlayer.MotionReset -= InvalidateAttackSample;
@@ -186,6 +193,7 @@ namespace TidePool.GiantHand.AutoGrasp
             ownsRig = false;
         }
 
+        //每帧检查抓取条件，再按当前阶段驱动巨手
         private void LateUpdate()
         {
             if (!ownsRig)
@@ -202,6 +210,7 @@ namespace TidePool.GiantHand.AutoGrasp
                 return;
 
             // Reading the pool letter pauses movement without removing the player binding.
+            //玩家进入门洞保护区或暂时无法被抓取时，中断当前动作并收手
             bool doorwayProtectsPlayer = playerCapsule.enabled && ReachedProtectedDoorway();
             bool playerCanBeTargeted = !doorwayProtectsPlayer && playerMovement.isActiveAndEnabled && playerCapsule.enabled &&
                 (lockedPlayer || !feedback || feedback.CanBeGrabbed);
@@ -212,6 +221,7 @@ namespace TidePool.GiantHand.AutoGrasp
                 BeginReturn();
             }
 
+            //按采样间隔安排下一次抓取检查，跳过已错过的采样点
             double now = Time.timeAsDouble;
             bool sampleDue = now >= nextSample;
             if (sampleDue)
@@ -255,6 +265,7 @@ namespace TidePool.GiantHand.AutoGrasp
             }
         }
 
+        //把玩家包围盒投影到门洞法线上，判断盒体是否已到达保护平面
         private bool ReachedProtectedDoorway()
         {
             if (!protectedDoorway) return false;
@@ -266,6 +277,7 @@ namespace TidePool.GiantHand.AutoGrasp
             return Vector3.Dot(bounds.center - protectedDoorway.position, normal) + support >= 0f;
         }
 
+        //采样落地玩家的胶囊体，从朝向肩部的方向尝试多个抓取角度
         private void BeginReach()
         {
             if (!playerMovement.IsGrounded ||
@@ -303,6 +315,7 @@ namespace TidePool.GiantHand.AutoGrasp
             outcome = $"Miss: no clear grasp path (IK {bestSolved}/{DigitCount})";
         }
 
+        //规划预抓、合拢和抬起位置，检查腕部能否到达
         private bool TryPlan(CapsuleSnapshot capsule, Quaternion frame, out int solvedCount)
         {
             solvedCount = 0;
@@ -315,6 +328,7 @@ namespace TidePool.GiantHand.AutoGrasp
             if (!arm.IsWristReachable(pinchWrist.position) || !arm.IsWristReachable(raised.position))
                 return false;
 
+            //解算各指闭合姿势，至少一根手指解算成功才继续规划
             ResetSolvers();
             for (int i = 0; i < DigitCount; i++)
             {
@@ -325,6 +339,7 @@ namespace TidePool.GiantHand.AutoGrasp
             if (solvedCount == 0)
                 return false;
 
+            //沿合拢路径取样，逐点检查可达性和净空
             for (int i = 0; i <= 32; i++)
             {
                 float progress = i / 32f;
@@ -334,6 +349,7 @@ namespace TidePool.GiantHand.AutoGrasp
                     return false;
             }
             SetClosure(0f);
+            //保持手指张开，逐点检查伸手路径
             for (int i = 0; i <= 32; i++)
             {
                 Pose goal = Blend(approachFrom, prePinch, i / 32f);
@@ -343,6 +359,7 @@ namespace TidePool.GiantHand.AutoGrasp
             return true;
         }
 
+        //按每根手指的校准参数，在玩家胶囊体附近生成指尖目标
         private bool TryFingertipTarget(CapsuleSnapshot capsule, int digit, out Vector3 target)
         {
             Vector3 offset = contactOffsets[digit];
@@ -350,6 +367,7 @@ namespace TidePool.GiantHand.AutoGrasp
             return GraspTargetGenerator.TryGetFingertipTarget(capsule, direction, offset.y, offset.z, out target);
         }
 
+        //从预设关节角度开始做 CCD 求解，保存可用的闭合角度
         private bool SolveFinger(int digit, Vector3 tipTarget, CapsuleSnapshot capsule)
         {
             Finger finger = rigFingers[digit];
@@ -364,6 +382,7 @@ namespace TidePool.GiantHand.AutoGrasp
             return true;
         }
 
+        //将手腕移向预抓点，路径受阻时收回
         private void UpdateReach(float dt)
         {
             float progress = Progress(reachTime);
@@ -378,6 +397,7 @@ namespace TidePool.GiantHand.AutoGrasp
                 Enter(Phase.Pinch);
         }
 
+        //逐步合拢手指并检测接触，结束仍未抓中时张开
         private void UpdatePinch(float dt)
         {
             float progress = Progress(wrapTime);
@@ -394,6 +414,7 @@ namespace TidePool.GiantHand.AutoGrasp
             }
         }
 
+        //根据前后两帧姿势和玩家位置检测接触，再应用安全姿势
         private bool AdvanceAttack(Pose goal, float nextClosure, float dt)
         {
             if (!PlayerCapsuleSampler.TryCapture(playerCapsule, out CapsuleSnapshot live, out _))
@@ -416,6 +437,7 @@ namespace TidePool.GiantHand.AutoGrasp
             if (!PoseIsClear(WorldPose(wrist), live)) return false;
             if (!clearance.FingertipTouches(claw, WorldPose(rigFingers[claw].Rig.joint3), live,
                     MeshContactTolerance)) return true;
+            //复核单爪接触后锁住玩家，再进入抬升阶段
             if (!playerMovement.TryLockMovement(this)) return false;
 
             lockedPlayer = playerMovement;
@@ -430,6 +452,7 @@ namespace TidePool.GiantHand.AutoGrasp
             return true;
         }
 
+        //先筛选扫掠可能接触的爪尖，再按子步检查实际接触
         private int FindClawContact(Pose from, Pose to, float nextClosure, CapsuleSnapshot before,
             CapsuleSnapshot live, out Pose pose, out float amount)
         {
@@ -468,8 +491,10 @@ namespace TidePool.GiantHand.AutoGrasp
             return -1;
         }
 
+        //使上一帧的胶囊体采样失效
         private void InvalidateAttackSample() => hasAttackCapsule = false;
 
+        //平滑抬起玩家，抬升受阻时改为放下
         private void UpdateLift(float dt)
         {
             float progress = Progress(liftTime);
@@ -487,12 +512,14 @@ namespace TidePool.GiantHand.AutoGrasp
                 Enter(Phase.Hold);
         }
 
+        //以玩家当前抬升高度作为放下动作的起点
         private void BeginLower()
         {
             lowerFrom = lockedPlayer ? lockedPlayer.transform.position.y - lockedPosition.y : 0f;
             Enter(Phase.Lower);
         }
 
+        //逐步将玩家降回原高度，到位或在落地时受阻则张手
         private void UpdateLower(float dt)
         {
             float progress = Progress(lowerTime);
@@ -510,6 +537,7 @@ namespace TidePool.GiantHand.AutoGrasp
                 BeginOpen();
         }
 
+        //核对移动锁和胶囊状态，同步移动玩家与手腕并保留碰撞检测
         private bool TryMoveCarried(float height, float dt, out bool blocked)
         {
             blocked = false;
@@ -536,6 +564,7 @@ namespace TidePool.GiantHand.AutoGrasp
             lastLiftDistance = Mathf.Max(lastLiftDistance, actual.y - lockedPosition.y);
             if (Vector3.ProjectOnPlane(actual - lockedPosition, Vector3.up).sqrMagnitude > 0.0001f)
                 return false;
+            //用实际高度判断是否受阻，再让手腕贴合玩家实际到达的位置
             float deltaY = actual.y - targetY;
             blocked = Mathf.Abs(deltaY) > CarryPositionTolerance ||
                 (targetY > beforeY && (flags & CollisionFlags.Above) != 0);
@@ -550,6 +579,7 @@ namespace TidePool.GiantHand.AutoGrasp
             return true;
         }
 
+        //搬运条件失效时释放玩家并张手
         private void CancelCarry()
         {
             outcome = "Carry cancelled: contact or clearance lost";
@@ -557,6 +587,7 @@ namespace TidePool.GiantHand.AutoGrasp
             BeginOpen();
         }
 
+        //记录当前闭合程度和手腕偏移，避免张手时跳位
         private void BeginOpen()
         {
             openFrom = closure;
@@ -564,6 +595,7 @@ namespace TidePool.GiantHand.AutoGrasp
             Enter(Phase.Open);
         }
 
+        //逐步伸开手指并检查净空，结束后收回巨手
         private void UpdateOpen(float dt)
         {
             float progress = Progress(openTime);
@@ -584,6 +616,7 @@ namespace TidePool.GiantHand.AutoGrasp
                 BeginReturn(true);
         }
 
+        //释放玩家，并尝试在收回路径上加入抬腕避让点
         private void BeginReturn(bool alreadyWithdrawn = false)
         {
             ReleasePlayer();
@@ -600,6 +633,7 @@ namespace TidePool.GiantHand.AutoGrasp
             Enter(Phase.Return);
         }
 
+        //需要时先撤离抓取位置，再回到静止点，受阻时暂停推进
         private void UpdateReturn(float dt, double now)
         {
             if (!returningToRest)
@@ -642,6 +676,7 @@ namespace TidePool.GiantHand.AutoGrasp
             }
         }
 
+        //记录实际接触的手指数和各指尖的目标误差
         private void ReadContacts(CapsuleSnapshot capsule)
         {
             fingerContacts = 0;
@@ -656,6 +691,7 @@ namespace TidePool.GiantHand.AutoGrasp
             }
         }
 
+        //检查手部与地面、玩家之间的净空，以及手指彼此的间距
         private bool PoseIsClear(Pose pose, CapsuleSnapshot capsule)
         {
             if (!clearance.IsClear(pose, solvers, floorY, floorClearance, capsule, MeshContactSlack))
@@ -670,6 +706,7 @@ namespace TidePool.GiantHand.AutoGrasp
             return true;
         }
 
+        //按玩家当前胶囊体检查姿势，胶囊体禁用时检查手部和地面
         private bool PoseIsSafeWithCurrentPlayer(Pose pose)
         {
             if (PlayerCapsuleSampler.TryCapture(playerCapsule, out CapsuleSnapshot live, out _))
@@ -677,6 +714,7 @@ namespace TidePool.GiantHand.AutoGrasp
             return !playerCapsule.enabled && clearance.IsClear(pose, solvers, floorY, floorClearance);
         }
 
+        //向下探测脚边地面，排除角色自身并筛选可站立表面
         private float StandingFloor(CapsuleSnapshot capsule)
         {
             float feetY = capsule.center.y - 0.5f * capsule.height;
@@ -693,6 +731,7 @@ namespace TidePool.GiantHand.AutoGrasp
             return planeY;
         }
 
+        //随手指逐步合拢，让手腕从预抓点下降到夹取点
         private Pose CloseGoal(float progress)
         {
             // Start moving with the fingers, then ease in once the lower links have curled clear.
@@ -702,10 +741,12 @@ namespace TidePool.GiantHand.AutoGrasp
             return new Pose(Vector3.Lerp(prePinch.position, pinchWrist.position, descent), pinchWrist.rotation);
         }
 
+        //应用手腕目标、刷新手臂解算并检查实际位置误差
         private bool DriveWrist(Pose goal, float dt) =>
             palmControl.TryApplyWristGoal(goal, Mathf.Min(dt, 0.05f)) && arm.Refresh() &&
             Vector3.Distance(wrist.position, goal.position) <= PoseErrorTolerance;
 
+        //插值各指闭合角度，让拇指提前弯曲以避开食指
         private void SetClosure(float amount)
         {
             float bend = Ease(amount);
@@ -734,6 +775,7 @@ namespace TidePool.GiantHand.AutoGrasp
                 solver.Reset();
         }
 
+        //重置求解器和闭合进度，并把手指恢复到初始姿势
         private void ResetFingers()
         {
             ResetSolvers();
@@ -741,6 +783,7 @@ namespace TidePool.GiantHand.AutoGrasp
             ApplyFingers();
         }
 
+        //释放玩家移动锁，并通知抓取反馈组件
         private void ReleasePlayer()
         {
             if (!lockedPlayer) return;
@@ -749,6 +792,7 @@ namespace TidePool.GiantHand.AutoGrasp
             if (feedback) feedback.OnGrabReleased();
         }
 
+        //读取三节指骨和指尖位置，为每根手指建立 CCD 求解器
         private bool TryBuildFingers()
         {
             rigFingers = new Finger[fingers.Length];
@@ -778,6 +822,7 @@ namespace TidePool.GiantHand.AutoGrasp
             return true;
         }
 
+        //检查手臂、玩家和已接管的骨骼绑定是否仍然有效
         private bool RigAvailable()
         {
             if (!palmControl || !palmControl.isActiveAndEnabled || !arm || !arm.isActiveAndEnabled ||
@@ -795,11 +840,13 @@ namespace TidePool.GiantHand.AutoGrasp
             return true;
         }
 
+        //验证手腕、三个指节和指尖的父子层级
         private bool FingerValid(FingerLineView rig) =>
             wrist && rig && rig.wrist == wrist && rig.joint1 && rig.joint1.parent && rig.joint1.IsChildOf(wrist) &&
             rig.joint2 && rig.joint2.parent == rig.joint1 && rig.joint3 && rig.joint3.parent == rig.joint2 &&
             rig.tip && rig.tip.parent == rig.joint3;
 
+        //切换抓取阶段，并清零该阶段的计时
         private void Enter(Phase next)
         {
             phase = next;
@@ -814,6 +861,7 @@ namespace TidePool.GiantHand.AutoGrasp
         private static Pose WorldPose(Transform item) => new Pose(item.position, item.rotation);
         private static Pose LocalPose(Transform item) => new Pose(item.localPosition, item.localRotation);
 
+        //选中物体时绘制静止腕点和当前夹取目标
         private void OnDrawGizmosSelected()
         {
             if (restWristTarget)

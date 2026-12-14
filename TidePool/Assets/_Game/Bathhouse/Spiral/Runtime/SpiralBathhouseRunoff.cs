@@ -1,5 +1,5 @@
 using UnityEngine;
-
+//螺旋楼梯的台阶溢水效果
 internal sealed class SpiralBathhouseRunoff
 {
     private const float Gravity = SpiralBathhouseSteamEffects.Gravity;

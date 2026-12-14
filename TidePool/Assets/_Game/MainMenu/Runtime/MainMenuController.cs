@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+//主菜单账号操作、表单切换与进场控制
 namespace TidePool.MainMenu
 {
     [DisallowMultipleComponent]
@@ -43,14 +44,17 @@ namespace TidePool.MainMenu
         private bool settingsOpen;
         private string presentationMessage = "";
 
+        //账号请求和进场期间禁止打开设置
         public bool CanOpenSettings => !busy && !loading;
 
+        //设置面板开关时刷新账号控件的可用状态
         public void SetSettingsOpen(bool open)
         {
             settingsOpen = open;
             ApplyControlState();
         }
 
+        //绑定账号表单、状态文字和操作按钮
         public void Configure(InputField username, InputField password, InputField nickname, Text status,
             Text accountLabel, GameObject formPanel, GameObject accountPanel, Button login, Button register,
             Button saveNickname, Button deleteAccount, Button logout)
@@ -69,6 +73,7 @@ namespace TidePool.MainMenu
             this.logout = logout;
         }
 
+        //绑定注册页和返回登录的入口
         public void ConfigurePages(Text heading, GameObject registrationPanel, Button openRegistration, Button returnToLogin)
         {
             this.heading = heading;
@@ -77,6 +82,7 @@ namespace TidePool.MainMenu
             this.returnToLogin = returnToLogin;
         }
 
+        //绑定开场控制器、账号管理入口和重试按钮
         public void ConfigureIntro(MainMenuIntro intro, Button openManagement, Button returnFromManagement,
             Button retryPresentation)
         {
@@ -86,6 +92,7 @@ namespace TidePool.MainMenu
             this.retryPresentation = retryPresentation;
         }
 
+        //显示鼠标、绑定按钮事件，并初始化登录界面
         private void Awake()
         {
             lifetime = new CancellationTokenSource();
@@ -109,6 +116,7 @@ namespace TidePool.MainMenu
             ShowProfile();
         }
 
+        //菜单销毁时取消尚未完成的账号请求
         private void OnDestroy()
         {
             if (lifetime == null) return;
@@ -116,6 +124,7 @@ namespace TidePool.MainMenu
             lifetime.Dispose();
         }
 
+        //提交登录请求，区分普通登录和账号管理登录
         private async void Login()
         {
             if (busy || loading || (!managingAccount && !intro.IsReady) || creatingAccount || Accounts.Current != null)
@@ -126,6 +135,7 @@ namespace TidePool.MainMenu
                     token => Accounts.LoginAsync(loginName, secret, token)) || !this || managingAccount)
                 return;
 
+            //普通登录成功后启动泳池开场，启动失败则清除登录状态
             loading = intro.TryBegin();
             if (loading)
                 username.text = "";
@@ -137,6 +147,7 @@ namespace TidePool.MainMenu
             ShowProfile();
         }
 
+        //提交用户名、昵称和密码，注册成功后返回登录表单
         private async void Register()
         {
             if (busy || !creatingAccount || Accounts.Current != null) return;
@@ -151,6 +162,7 @@ namespace TidePool.MainMenu
             }
         }
 
+        //切换注册页，并清空密码输入
         private void ShowRegistration(bool visible)
         {
             if (busy || loading || Accounts.Current != null) return;
@@ -160,6 +172,7 @@ namespace TidePool.MainMenu
             ShowProfile();
         }
 
+        //切换账号管理入口，并清除注册状态和密码输入
         private void ShowManagement(bool visible)
         {
             if (busy || loading || Accounts.Current != null) return;
@@ -170,6 +183,7 @@ namespace TidePool.MainMenu
             ShowProfile();
         }
 
+        //提交当前登录账号的新昵称
         private async void SaveNickname()
         {
             if (busy || loading || Accounts.Current == null) return;
@@ -179,6 +193,7 @@ namespace TidePool.MainMenu
             await Submit("Saving…", "Nickname saved.", token => Accounts.UpdateNicknameAsync(displayName, token));
         }
 
+        //第一次点击提示确认，再次点击时提交密码并删除账号
         private async void DeleteAccount()
         {
             if (busy || loading || Accounts.Current == null) return;
@@ -200,6 +215,7 @@ namespace TidePool.MainMenu
             }
         }
 
+        //退出账号管理，清理表单并将焦点交回用户名框
         private void Logout()
         {
             if (busy || loading) return;
@@ -213,6 +229,7 @@ namespace TidePool.MainMenu
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(username.gameObject);
         }
 
+        //更新开场状态和重试按钮，保留已有的账号操作提示
         internal void PresentationStatus(string message, bool showRetry)
         {
             if (!busy && (status.text.Length == 0 || status.text == presentationMessage))
@@ -224,6 +241,7 @@ namespace TidePool.MainMenu
 
         public void Exit() => Application.Quit();
 
+        //统一处理异步请求、状态提示、错误反馈和控件恢复
         private async Task<bool> Submit(string pendingMessage, string successMessage, Func<CancellationToken, Task> request)
         {
             busy = true;
@@ -262,6 +280,7 @@ namespace TidePool.MainMenu
             return false;
         }
 
+        //读取本次操作的密码，并立即清空输入框
         private string TakePassword()
         {
             string value = password.text;
@@ -269,6 +288,7 @@ namespace TidePool.MainMenu
             return value;
         }
 
+        //根据页面和登录状态切换表单，并显示当前账号信息
         private void ShowProfile()
         {
             AccountProfile profile = Accounts.Current;
@@ -290,6 +310,7 @@ namespace TidePool.MainMenu
             ApplyControlState();
         }
 
+        //根据请求、设置面板、开场和登录状态控制哪些控件可操作
         private void ApplyControlState()
         {
             bool available = CanOpenSettings && !settingsOpen;
@@ -308,6 +329,7 @@ namespace TidePool.MainMenu
             logout.interactable = available && signedIn;
         }
 
+        //切换删除确认状态和按钮文字
         private void SetDeleteConfirmation(bool value)
         {
             confirmingDelete = value;

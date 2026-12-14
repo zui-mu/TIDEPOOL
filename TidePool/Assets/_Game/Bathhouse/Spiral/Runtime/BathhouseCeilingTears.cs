@@ -1,8 +1,10 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
+//天花板上生成并控制雨
 namespace TidePool.Bathhouse
 {
+    //搭建泪雨粒子系统
     internal sealed class BathhouseCeilingTears
     {
         private readonly ParticleSystem drops;
@@ -41,6 +43,7 @@ namespace TidePool.Bathhouse
             drops.gameObject.SetActive(true);
         }
 
+        //动态调节雨势
         internal void SetRain(int hitEyes, bool finale)
         {
             float rate = hitEyes > 0 ? 1.2f + hitEyes * 2.75f : finale ? 2f : 0f;

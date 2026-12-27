@@ -1,5 +1,6 @@
 using UnityEngine;
 
+//悬眼追视、受击转身与结局注视
 namespace TidePool.Bathhouse
 {
     [DisallowMultipleComponent]
@@ -40,6 +41,7 @@ namespace TidePool.Bathhouse
         private float returnAt;
         public Transform Globe => globe;
 
+        //检查追视状态、眼球朝向以及视线是否被挡
         public bool IsWatchingPlayer
         {
             get
@@ -54,6 +56,7 @@ namespace TidePool.Bathhouse
             }
         }
 
+        //受击后计算背对玩家的朝向，并结束普通追视
         internal void TurnAway()
         {
             if (!initialized || turnedAway) return;
@@ -65,6 +68,7 @@ namespace TidePool.Bathhouse
             animator.SetBool(Watching, false);
         }
 
+        //结局开始后，眼球改为追看指定位置
         internal void LookForFinale(Vector3 point)
         {
             lookingForFinale = true;
@@ -73,6 +77,7 @@ namespace TidePool.Bathhouse
 
         internal void EndFinaleLook() => lookingForFinale = false;
 
+        //以固定角速度平滑转向结局目标
         internal static void RotateForFinale(Transform eye, Vector3 point)
         {
             Vector3 direction = point - eye.position;
@@ -82,6 +87,7 @@ namespace TidePool.Bathhouse
             eye.rotation = Quaternion.RotateTowards(eye.rotation, target, FinaleTrackingSpeed * Time.deltaTime);
         }
 
+        //绑定眼球、玩家和楼梯追视范围
         public void Configure(Transform eyeGlobe, CharacterController playerBody, Transform stairs,
             Vector2 angleBounds, Vector2 heightBounds)
         {
@@ -92,6 +98,7 @@ namespace TidePool.Bathhouse
             treadHeights = heightBounds;
         }
 
+        //检查组件绑定，初始化眼球的静止朝向
         private void Awake()
         {
             animator = GetComponent<Animator>();
@@ -108,6 +115,7 @@ namespace TidePool.Bathhouse
             initialized = true;
         }
 
+        //玩家进入或停留在触发区时，检查是否站在指定踏步
         private void OnTriggerEnter(Collider other) => CheckPlayer(other);
 
         private void OnTriggerStay(Collider other) => CheckPlayer(other);
@@ -119,6 +127,7 @@ namespace TidePool.Bathhouse
             StartWatching();
         }
 
+        //湿地面追视，检查玩家和眼球的高度、距离及视线
         internal void SetWetFloorWatch(bool wet)
         {
             if (!initialized || !isActiveAndEnabled || turnedAway || !stairSpace || !player) return;
@@ -134,10 +143,12 @@ namespace TidePool.Bathhouse
             else if (!inside) WaitBeforeRest();
         }
 
+        //用线段检测视线遮挡，忽略触发器
         private bool SightIsClear(Vector3 head) =>
             !Physics.Linecast(globe.position, head, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
             hit.collider.transform.IsChildOf(player.transform);
 
+        //开启追视动画，记录最短注视时间
         private void StartWatching()
         {
             if (watching) return;
@@ -149,6 +160,7 @@ namespace TidePool.Bathhouse
             animator.SetBool(Watching, true);
         }
 
+        //玩家离开时解除踏步触发，湿地面仍可维持追视
         private void OnTriggerExit(Collider other)
         {
             if (isActiveAndEnabled && other == player)
@@ -162,8 +174,10 @@ namespace TidePool.Bathhouse
             if (!watchingWetFloor) WaitBeforeRest();
         }
 
+        //等待最短注视时间和离开后的宽限时间都结束
         private void WaitBeforeRest() => returnAt = Mathf.Max(minimumWatchEnd, Time.time + ExitGrace);
 
+        //更新眼球朝向，处理受击背对、普通追视和回正
         private void LateUpdate()
         {
             if (!globe || lookingForFinale) return;
@@ -190,6 +204,7 @@ namespace TidePool.Bathhouse
             globe.localRotation = Quaternion.Slerp(restRotation, trackingRotation, gazeWeight);
         }
 
+        //用脚部高度和楼梯扇区角度确认玩家所在的踏步范围
         private bool IsOnTreads()
         {
             if (!stairSpace) return true;
@@ -203,6 +218,7 @@ namespace TidePool.Bathhouse
             return Mathf.Abs(Mathf.DeltaAngle(center, angle)) <= (sectorAngles.y - sectorAngles.x) * .5f;
         }
 
+        //计算朝向玩家头部的目标旋转，限制左右和上下转角
         private Quaternion GetTargetRotation()
         {
             Vector3 direction = globe.parent.InverseTransformDirection(PlayerHead() - globe.position);
@@ -217,12 +233,14 @@ namespace TidePool.Bathhouse
                 Mathf.Clamp(yaw, -maximumYaw, maximumYaw), 0f);
         }
 
+        //用角色碰撞体顶部估算头部位置
         private Vector3 PlayerHead()
         {
             Bounds capsule = player.bounds;
             return new Vector3(capsule.center.x, capsule.max.y - HeadOffset, capsule.center.z);
         }
 
+        //禁用组件时清理追视状态，恢复静止或背对朝向
         private void OnDisable()
         {
             if (!initialized) return;

@@ -4,8 +4,10 @@ using TidePool.Settings;
 using UnityEngine;
 using UnityEngine.UI;
 
+//关卡的终幕
 namespace TidePool.Bathhouse
 {
+    //不允许重复挂载、不允许被继承的终幕控制器
     [DisallowMultipleComponent]
     public sealed class BathhouseFinale : MonoBehaviour
     {
@@ -28,6 +30,7 @@ namespace TidePool.Bathhouse
         [SerializeField] private Text counter;
         [SerializeField] private GameObject ending;
 
+        //追踪玩家是不是从高处延伸平台边缘跳下去的
         private bool leftPlatform;
         private bool wasOnExtension;
         private int lastHits = -1;
@@ -52,7 +55,9 @@ namespace TidePool.Bathhouse
         private void Awake()
         {
             counter.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            //拿到高处平台的包围盒范围
             var platformBounds = landing.bounds;
+            //在场景里自动安装一个相机区域触发器，一旦摄像机进入平台提示范围，就回调 OnCameraInPromptArea
             cameraTrigger = BathhouseFinaleCameraTrigger.Install(gameObject.scene, cameraFollow.transform, platformBounds, OnCameraInPromptArea);
             CreateJumpPrompts();
             cloud = floor.transform.position;
@@ -63,14 +68,17 @@ namespace TidePool.Bathhouse
             var titleRect = endTitle.rectTransform;
             titleRect.anchorMin = new Vector2(0f, .10f);
             titleRect.anchorMax = new Vector2(1f, .23f);
+            //创建上下两片黑色眼皮遮罩
             upperLid = CreateLid("Upper eyelid");
             lowerLid = CreateLid("Lower eyelid");
         }
 
+        //搜罗全场景吊灯眼球
         private void Start()
         {
             settings = SettingsHost.FindInScene<SettingsHost>(gameObject.scene);
             Transform chandelier = null;
+            //建一个临时字典 gazeByGlobe，遍历场景里所有顶层物体
             var gazeByGlobe = new Dictionary<Transform, SpiralEyeGaze>();
             foreach (var root in gameObject.scene.GetRootGameObjects())
             {
@@ -89,6 +97,7 @@ namespace TidePool.Bathhouse
             }
         }
 
+        //禁用时复位眼球
         private void OnDisable()
         {
             if (!cameraTriggered) return;
@@ -101,12 +110,14 @@ namespace TidePool.Bathhouse
             if (jumpPrompts) jumpPrompts.SetActive(false);
         }
 
+        //销毁动态资源
         private void OnDestroy()
         {
             if (cameraTrigger) Destroy(cameraTrigger.gameObject);
             tearRain?.Dispose();
         }
 
+        //当摄像机撞进提示触发区时被调用
         private void OnCameraInPromptArea()
         {
             if (isActiveAndEnabled && !HasEnded && cameraFollow.isActiveAndEnabled &&
@@ -129,20 +140,26 @@ namespace TidePool.Bathhouse
             ending = endScreen;
         }
 
+        //放在 LateUpdate（普通 Update 之后）执行，是为了等角色移动、物理落脚点和常规眼球动画都算完之后，再做终幕覆盖和判定。
         private void LateUpdate()
         {
+            //击中的眼球数变了，就立刻通知tearRain.SetRain调整泪雨密度。
             if (rainHits != water.TargetHits)
             {
                 rainHits = water.TargetHits;
                 tearRain?.SetRain(rainHits, HasEnded);
             }
+            //如果已经进入结局
             if (HasEnded)
             {
+                //每帧让所有眼球持续盯着玩家倒地后的视角点
                 LookWithAllEyes(landingViewpoint);
+                //推进闭眼/睁眼/标题动画
                 UpdateEnding();
                 return;
             }
 
+            //判断是否已读完信
             bool read = letter.PickedUp && !letter.IsReading;
             bool showCounter = !SettingsHost.BlocksGameplayInput && !(settings && settings.IsReadingLetter);
             counter.gameObject.SetActive(showCounter);

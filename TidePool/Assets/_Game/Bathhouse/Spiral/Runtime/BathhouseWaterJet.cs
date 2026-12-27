@@ -1,5 +1,6 @@
 using UnityEngine;
 
+//掌心喷水攻击系统
 namespace TidePool.Bathhouse
 {
     [DisallowMultipleComponent]
@@ -32,8 +33,11 @@ namespace TidePool.Bathhouse
 
         private void Awake()
         {
+            //确认动画器绑定了人形骨骼（Humanoid）后，取出角色右手的骨骼节点。
             if (animator && animator.isHuman) hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            //开局先把水柱线条藏起来
             if (stream) stream.enabled = false;
+            //按视线 sight 试算一次从右手出发的真实弹道（Trace），算得出就返回真实落点 end，算不出就退回到视线前方 12 米（sight.GetPoint(range)）的位置。
             if (target) TargetCount = target.transform.parent.GetComponentsInChildren<SpiralEyeWaterReaction>().Length;
         }
 
@@ -54,6 +58,7 @@ namespace TidePool.Bathhouse
                 source.transform.position = streamStart;
                 source.PlayOneShot(waterSound, .72f);
             }
+            //核对打中的是不是眼球反应组件对应的那个专用命中碰撞盒
             if (impact && impact.TryGetComponent<SpiralEyeWaterReaction>(out var reaction) &&
                 reaction.HitCollider == impact && reaction.React())
                 TargetHits++;
@@ -62,6 +67,7 @@ namespace TidePool.Bathhouse
             Draw();
         }
 
+        //两段式弹道追踪（解决第三人称视差）
         private bool Trace(Ray sight, out Vector3 start, out Vector3 endpoint, out Collider collider)
         {
             start = endpoint = default;
@@ -90,6 +96,7 @@ namespace TidePool.Bathhouse
             return true;
         }
 
+        //查手掌是否贴墙
         private Collider FindHandObstruction(Vector3 origin)
         {
             // Raycasts omit colliders containing their origin. Check contact at the palm.
@@ -108,6 +115,7 @@ namespace TidePool.Bathhouse
             return null;
         }
 
+        //找最近的合法命中点
         private bool FirstHit(Ray ray, float distance, out RaycastHit closest)
         {
             closest = default;
@@ -133,6 +141,7 @@ namespace TidePool.Bathhouse
             return closest.collider;
         }
 
+        //驱动水柱生命周期
         private void Update()
         {
             if (!stream || !stream.enabled) return;
@@ -141,6 +150,7 @@ namespace TidePool.Bathhouse
             else stream.enabled = false;
         }
 
+        //用两个插值点演出“高压喷射 → 断流收尾”
         private void Draw()
         {
             float t = streamTime / duration;

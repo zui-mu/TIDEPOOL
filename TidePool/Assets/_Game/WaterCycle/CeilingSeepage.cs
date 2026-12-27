@@ -1,6 +1,7 @@
 using UnityEngine;
 using AbstractOcclusion.WebGpuWater;
 
+//根据水位和演出状态生成天花板渗水、水线与涟漪
 // Authored roof positions; no external weather asset. Sparse drips develop into threads of water.
 public sealed class CeilingSeepage : MonoBehaviour
 {
@@ -22,6 +23,7 @@ public sealed class CeilingSeepage : MonoBehaviour
     ParticleSystem.Particle[] buffer;
     LineRenderer[] streams;
     float dripBudget,rippleBudget;
+    //初始化手动发射的水滴粒子，并预建水线渲染器
     void Awake()
     {
         var go=new GameObject("Roof water droplets");go.transform.SetParent(transform,false);
@@ -36,6 +38,7 @@ public sealed class CeilingSeepage : MonoBehaviour
         renderer.renderMode=ParticleSystemRenderMode.Stretch;renderer.velocityScale=.014f;renderer.lengthScale=3;
         renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;
         particles.Play();buffer=new ParticleSystem.Particle[maximumParticles];
+        //按滴水点数量预建水线，最多 28 条，初始隐藏
         streams=new LineRenderer[Mathf.Min(28,ceilingPoints==null?0:ceilingPoints.Length)];
         for(int i=0;i<streams.Length;i++)
         {
@@ -47,6 +50,7 @@ public sealed class CeilingSeepage : MonoBehaviour
             line.enabled=false;streams[i]=line;
         }
     }
+    //按水平范围判断位置是否在干区上方
     bool IsDryColumn(Vector3 p)
     {
         if (dryRegion && !dryRegion.isActiveAndEnabled) return false;
@@ -54,12 +58,15 @@ public sealed class CeilingSeepage : MonoBehaviour
         Vector3 half=dryRegion ? Vector3.Scale(dryRegion.size,dryRegion.transform.lossyScale)*.5f : new Vector3(2,12,2);
         return Mathf.Abs(p.x-center.x)<half.x+.08f && Mathf.Abs(p.z-center.z)<half.z+.08f;
     }
+    //判断落点是否在泳池范围内，区分池底和池外地面
     bool IsPool(Vector3 p) => Mathf.Abs(p.x-poolCenter.x)<poolHalfSize.x && Mathf.Abs(p.z-poolCenter.y)<poolHalfSize.y;
+    //取水面和对应地面中较高的位置作为落点
     float LandingHeight(Vector3 p) => Mathf.Max(cycle.WaterHeight+.08f,IsPool(p)?-3:0);
     // Read the final water height after PoolWaterCycle.Update, regardless of script ordering.
     void LateUpdate()
     {
         if(!cycle || ceilingPoints==null || ceilingPoints.Length==0)return;
+        //涨水时逐渐增强渗水，开场期间改用演出指定的强度
         bool flowing=cycle.CurrentPhase==PoolWaterCycle.Phase.Filling && cycle.WaterHeight<cycle.floodedHeight-.03f;
         if(cycle.IsPresentingOpening)
         {
@@ -70,20 +77,25 @@ public sealed class CeilingSeepage : MonoBehaviour
         if(!flowing){ResetSeepage();return;}
         // Stretched particles and thread geometry can cross the surface even when their
         // centre point is in air. The shader clips every fragment as the last line of defence.
+        //把当前水面高度传给着色器，裁掉水面以下的渗水画面
         Shader.SetGlobalFloat("_TidePoolSeepEnabled",1);
         Shader.SetGlobalFloat("_TidePoolSeepWaterLevel",cycle.WaterHeight+.08f);
+        //按强度累计待发射的水滴数量，每帧最多发射 150 滴
         dripBudget+=Mathf.Lerp(70,fullDripsPerSecond,Intensity)*Time.deltaTime;
         int count=Mathf.Min(150,Mathf.FloorToInt(dripBudget));dripBudget-=count;
         for(int i=0;i<count;i++)
         {
+            //在随机天花板点附近发射水滴，避开干区和已淹没的位置
             Vector3 p=ceilingPoints[Random.Range(0,ceilingPoints.Length)]+new Vector3(Random.Range(-1.5f,1.5f),0,Random.Range(-1.5f,1.5f));
             if(IsDryColumn(p)||p.y<=cycle.WaterHeight+.15f)continue;
             var ep=new ParticleSystem.EmitParams {position=p,velocity=new Vector3(Random.Range(-.03f,.03f),-Random.Range(.35f,.8f),Random.Range(-.03f,.03f))};
             particles.Emit(ep,1);
         }
+        //提前清除进入干区或到达水面、地面的水滴
         int alive=particles.GetParticles(buffer);
         for(int i=0;i<alive;i++) if(IsDryColumn(buffer[i].position)||buffer[i].position.y<=LandingHeight(buffer[i].position)) buffer[i].remainingLifetime=0;
         particles.SetParticles(buffer,alive);
+        //按强度逐条显示水线，并调整线宽
         VisibleStreams=0;
         for(int i=0;i<streams.Length;i++)
         {
@@ -91,6 +103,7 @@ public sealed class CeilingSeepage : MonoBehaviour
             bool visible=Intensity>.18f+(i/(float)streams.Length)*.7f && !IsDryColumn(top) && top.y>bottom+.1f;
             var line=streams[i];line.enabled=visible;if(!visible)continue;VisibleStreams++;
             line.widthMultiplier=streamWidth*Mathf.Lerp(.25f,1.2f,Intensity);
+            //从天花板连到落点，给水线叠加轻微摆动
             for(int j=0;j<line.positionCount;j++)
             {
                 float t=j/(float)(line.positionCount-1);
@@ -99,6 +112,7 @@ public sealed class CeilingSeepage : MonoBehaviour
                 line.SetPosition(j,p);
             }
         }
+        //按渗水强度触发涟漪，避开干区，并根据水位决定是否允许池外涟漪
         rippleBudget+=Mathf.Lerp(1,16,Intensity)*Time.deltaTime;
         if(rippleBudget>=1)
         {
@@ -107,6 +121,7 @@ public sealed class CeilingSeepage : MonoBehaviour
             if(!IsDryColumn(p) && (cycle.WaterHeight>0 || IsPool(p)))water.AddRipple(p.x,p.z,.09f,.008f);
         }
     }
+    //停止渗水时清空粒子与计数，隐藏水线并关闭着色器裁剪开关
     public void ResetSeepage()
     {
         Intensity=0;VisibleStreams=0;dripBudget=0;rippleBudget=0;

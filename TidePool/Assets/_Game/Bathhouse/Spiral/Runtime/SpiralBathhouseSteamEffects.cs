@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
-
+//粒子特效代码工厂
 internal static class SpiralBathhouseSteamEffects
 {
     internal const float Gravity = 8.5f;

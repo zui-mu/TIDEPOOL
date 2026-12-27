@@ -1,5 +1,6 @@
 using UnityEngine;
 
+//持久淋浴水流
 internal sealed class SpiralBathhouseShowerFlow
 {
     private const float Radius = 2.35f;

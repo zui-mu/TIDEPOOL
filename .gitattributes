@@ -6,6 +6,8 @@
 *.json text eol=lf
 *.md text eol=lf
 # Unity text assets stay in normal Git; do not force all .asset files to text.
+TidePool/Assets/Settings/UniversalRenderPipelineGlobalSettings.asset text eol=lf
+TidePool/ProjectSettings/EditorBuildSettings.asset text eol=lf
 TidePool/ProjectSettings/ProjectAuditorSettings.asset text eol=lf
 TidePool/ProjectSettings/ShaderGraphSettings.asset text eol=lf
 *.unity text eol=lf

@@ -17,7 +17,7 @@ tags: [unity, integration]
 ## 导入与运行边界
 
 - `Assets/`、`Packages/`、`ProjectSettings/` 以及资产 `.meta` 是工程源。Library、Temp、Logs、UserSettings 是本机产物。历史场景与旧生成工具保留在[归档](../docs/archive/README.md)或指定的 Git 提交中，不导入当前 Assets。
-- 编辑器会用 LF 写回 `ProjectSettings/ProjectAuditorSettings.asset` 和 `ProjectSettings/ShaderGraphSettings.asset`。这两份 YAML 文件按 LF 检出，避免首次打开工程产生无内容差异的改动。其他 `.asset` 仍按实际格式管理。
+- 编辑器会用 LF 写回项目审计、Shader Graph、构建场景列表和 URP 全局设置。根目录的 [Git 属性表](../.gitattributes) 按路径指定这四份 YAML 文件以 LF 检出，避免首次导入和运行时产生无内容差异的改动。其他 `.asset` 仍按实际格式管理。
 - 只在独立检出中按需导入水包的 `Samples~/Demos`。正式工程保留 `Assets/WebGpuWater` 中的项目材质和配置。清理前后逐场景比较递归依赖的 GUID，并复测资源按路径加载的编辑器工具。
 - 模板默认场景保留在 `Assets/_Game/Scenes/PoolHall_ArmLab_01.unity`，方便在编辑器单独调试首关。正式构建列表依次为 `MainMenu`（0）、`PoolHall_ArmLab_01`（1）、`Bathhouse_Spiral_03`（2）。参见[主菜单](Assets/_Game/MainMenu/SPEC.md)和[第一方场景规范](Assets/_Game/SPEC.md#泳池通往井底澡堂)。
 - 项目使用 URP 和新版 Input System。当前第一方直接读 `Keyboard.current`／`Mouse.current`；不能假定 `InputSystem_Actions.inputactions` 已接管所有输入，也不能仅凭存在多人相关依赖就宣称支持联网。

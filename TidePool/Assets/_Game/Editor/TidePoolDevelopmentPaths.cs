@@ -5,15 +5,16 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Editor-only: diagnostic files live beside Assets, never inside the imported asset tree.
+// Local editor output stays outside both imported assets and versioned evidence.
 [InitializeOnLoad]
 public static class TidePoolDevelopmentPaths
 {
-    public static string Root => Path.GetFullPath(Path.Combine(Application.dataPath, "../Development"));
+    public static string Root => Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs/Editor"));
 
     public static string Folder(string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(new[] {'/', '\\'}) >= 0 || name == "..")
+        if (string.IsNullOrWhiteSpace(name) || Path.IsPathRooted(name) ||
+            name.IndexOfAny(new[] {'/', '\\'}) >= 0 || name == "." || name == "..")
             throw new ArgumentException("Expected one development folder name", nameof(name));
         string path = Path.Combine(Root, name);
         Directory.CreateDirectory(path);
@@ -34,13 +35,13 @@ public static class TidePoolDevelopmentPaths
         string[] lines = {
             "Imported=" + DateTime.Now.ToString("s"),
             "Project=" + Path.GetFullPath(Path.Combine(Application.dataPath, "..")),
-            "Development=" + Root,
+            "EditorOutput=" + Root,
             "Scene=" + scene.path,
             "Playing=" + EditorApplication.isPlaying,
             "SceneDirty=" + scene.isDirty,
             "MissingScripts=" + missing,
-            "Note=Editor domain loaded after migration; scene/runtime sources were not modified."
+            "Note=Editor domain loaded."
         };
-        File.WriteAllLines(Path.Combine(Folder("Migration"), "unity-health.txt"), lines);
+        File.WriteAllLines(Path.Combine(Folder("Diagnostics"), "unity-health.txt"), lines);
     }
 }

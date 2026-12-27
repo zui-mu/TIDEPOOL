@@ -40,4 +40,6 @@ ArmLab 使用 Player/GirlVisual；CharacterController 是碰撞代理，视觉�
 
 导入检查负责 Avatar、网格和运行组件依赖；集成回归负责真实运动；跳跃和发辫各有专项验证。安装／重建工具可能保存场景和控制器，不能当作只读检查。旧重建分支和旧回归断言不一定已跟上当前缩短的移动跳规则。
 
-[PLAYER_INTEGRATION.md](PLAYER_INTEGRATION.md) 保留接入证据与旧实测，不另拥有设计要求；当前操作及验证方法见 [测试指南](../../../../../docs/testing.md)。
+角色导入、装配、跳跃和发辫检查遵循[编辑器输出约定](../../Editor/SPEC.md)。本机命令与测试报告均在导入目录之外，避免打开工程就改变受版本控制的测试证据。
+
+[PLAYER_INTEGRATION.md](PLAYER_INTEGRATION.md) 保留接入证据与旧实测，当前操作及验证方法见 [测试指南](../../../../../docs/testing.md)。

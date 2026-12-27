@@ -122,7 +122,7 @@ public static class SpiralBathhouseAuthoring
         if (!EditorSceneManager.SaveScene(scene))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();
-        string output = "Logs/SpiralBathhouse/TreadShooting";
+        string output = "Logs/Editor/SpiralBathhouse/TreadShooting";
         Directory.CreateDirectory(output);
         var station = showers.Cast<Transform>().Where(band => band.name.StartsWith("Ascent turn ", StringComparison.Ordinal))
             .SelectMany(band => band.Cast<Transform>())
@@ -142,7 +142,7 @@ public static class SpiralBathhouseAuthoring
         if (!EditorSceneManager.SaveScene(scene))
             throw new InvalidOperationException("Could not save " + ScenePath);
         AssetDatabase.SaveAssets();
-        string output = "Logs/SpiralBathhouse/EntryLetter";
+        string output = "Logs/Editor/SpiralBathhouse/EntryLetter";
         Directory.CreateDirectory(output);
         Vector3 center = letter.transform.position;
         Capture(Camera.main, output + "/entrance-letter.png",
@@ -165,7 +165,7 @@ public static class SpiralBathhouseAuthoring
 
         var camera = Camera.main;
         camera.enabled = false;
-        string output = "Logs/SpiralBathhouse/DryShowers";
+        string output = "Logs/Editor/SpiralBathhouse/DryShowers";
         Directory.CreateDirectory(output);
         Capture(camera, output + "/first-turn.png", new Vector3(.10f, 1.60f, -5.45f),
             new Vector3(3.0f, 1.28f, -.20f), 80f);
@@ -194,7 +194,7 @@ public static class SpiralBathhouseAuthoring
 
         var camera = Camera.main;
         camera.enabled = false;
-        string output = "Logs/SpiralBathhouse/PinkIris";
+        string output = "Logs/Editor/SpiralBathhouse/PinkIris";
         Directory.CreateDirectory(output);
         float approach = SpiralBathhouseGeometry.StepAngle(52) - .62f;
         Vector3 viewpoint = SpiralBathhouseGeometry.Polar(5.9f, approach, mainEye.position.y - .28f);
@@ -447,7 +447,7 @@ public static class SpiralBathhouseAuthoring
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var camera = Camera.main;
         camera.enabled = false;
-        string output = "Logs/SpiralBathhouse/Fixtures";
+        string output = "Logs/Editor/SpiralBathhouse/Fixtures";
         Directory.CreateDirectory(output);
         float radius = SpiralBathhouseGeometry.Radius;
         Capture(camera, output + "/entry.png", new Vector3(-.77f, 1.6f, -radius + .95f),

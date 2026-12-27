@@ -102,6 +102,23 @@ test('deleted assets, embedded package folders and local package files require t
   assert.match(result.output, /missing sources\/JigglePhysics\/Demo.md.meta/);
 });
 
+test('rejects duplicate asset GUIDs, but ignores archived copies and serialized references', t => {
+  const f = fixture(t);
+  f.write('docs/archive/Start.unity.meta', 'guid: ' + sceneGuid + '\n');
+  f.write('TidePool/Assets/entry.cs', '// script\n');
+  f.write('TidePool/Assets/entry.cs.meta', 'guid: ' + 'a'.repeat(32) + '\n  guid: ' + sceneGuid + '\n');
+  f.commit();
+  const clean = f.run();
+  assert.equal(clean.status, 0, clean.output);
+  f.write('TidePool/Assets/entry.cs.meta', 'guid: ' + sceneGuid + '\n');
+  f.commit();
+  const duplicate = f.run();
+  assert.equal(duplicate.status, 1);
+  assert.match(duplicate.output, /Duplicate Unity GUID/);
+  assert.match(duplicate.output, /Start\.unity\.meta/);
+  assert.match(duplicate.output, /entry\.cs\.meta/);
+});
+
 test('PR body uses four filled template sections and treats code blocks as content', t => {
   const f = fixture(t);
   const body = template.replaceAll('<!-- 填写本段 -->', '记录结果。\n```md\n## example\n```');

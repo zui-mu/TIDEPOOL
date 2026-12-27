@@ -4,7 +4,14 @@
 
 先查 [Spec 索引](docs/README.md)。设计意图先于实现：确认行为／边界／验收变更，先修订唯一所属 Spec，再写代码。当前实现不能自动覆盖已确认要求；冲突通过反向对话澄清。新建和重建的 Spec 保持 draft，用户审阅后才转 active。
 
-README 是使用入口；Spec 是设计事实源；计划是任务安排；报告是对应版本证据。历史资料保留原路径并明确状态，不从旧实施计划重新执行已经被替代的方案。
+README 是使用入口，Spec 记录设计，报告提供对应版本的证据。[历史归档](docs/archive/README.md)中的旧实施计划只供查阅。
+
+## 日常协作
+
+1. 按[第一次运行](docs/getting-started.md)配置环境。从同步后的 `main` 新建一个短期工作分支，每次聚焦一项改动。
+2. 在[模块导航](docs/README.md)确认责任目录。通用逻辑留在已有模块，关卡专用代码与场景资源按关卡管理。编辑器脚本放在 `Editor/`。`Core/Runtime` 存放跨模块接口和正式场景路径表，避免依赖具体关卡的实现。
+3. 移动资源时保留原 `.meta`，同时检查 `Resources.Load`、`AssetDatabase.LoadAssetAtPath` 等字符串路径。新增素材补全[来源与许可记录](docs/third-party.md)。
+4. 按[测试指南](docs/testing.md)运行受影响的检查，PR 说明验证覆盖、未测情形与回退方法。合并后同步主分支，再清理已合并分支。发行由维护者另行决定。
 
 ## 分支命名
 
@@ -87,9 +94,9 @@ LFS 指针不是可供 Unity 使用的模型／纹理本体；切换机器后核
 
 ## 忽略与保留
 
-`.gitignore` 只排除可再生 Unity 缓存、本机凭据／IDE 文件、ThinkRail 本地状态及精确命名的工具命令／状态文件。不整体排除 Development、sources、work、根 Temp 或所有 JSON／TXT／META。
+`.gitignore` 排除 Unity 缓存、IDE 文件、本机凭据和临时输出。保留 `.env.example`、`sources/` 和 `docs/archive/`。请勿整体忽略 JSON、TXT 或 META。旧版工具的状态文件仍按原路径精确排除，方便在不同版本间切换。
 
-Development、HallExpansionBackups、work 和根 `Temp/JumpSequenceVerification/controller.before` 含已跟踪历史证据／基线，不等于 `TidePool/Temp/`。本轮不删除、不取消跟踪、不重写历史。新增 ignore 只防止新加入；已跟踪的 ready/status/health 仍可能产生 diff，应逐项审查，不能假装已被忽略。
+本机输出放在 `TidePool/Logs/Editor/` 和 `TidePool/Logs/ci/`。新增归档资料须经过审核，提交前剔除本机路径、账号信息和临时请求。更改忽略规则后用 `git ls-files -ci --exclude-standard` 排查仍被跟踪的文件。
 
 工具命令是活跃指令，不是持久配置；不得把遗留 command/request 文件传播给另一台会自动执行它们的编辑器。报告、截图与预览是否提交取决于是否是必要的可复现证据，不以扩展名批量遮蔽。
 

@@ -85,9 +85,8 @@ public static partial class GirlJumpSequenceRegression
         public List<Sample> samples;
     }
 
-    static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-    public static string DirectoryPath => Path.Combine(ProjectRoot, "Library", "JumpSequenceVerification");
-    public static string RequestDirectoryPath => Path.Combine(ProjectRoot, "Temp", "JumpSequenceVerification");
+    public static string DirectoryPath { get; } = TidePoolDevelopmentPaths.Folder("JumpSequenceVerification");
+    public static string RequestDirectoryPath => DirectoryPath;
     public static string RequestPath => Path.Combine(RequestDirectoryPath, "request.txt");
     public static string ReportPath => Path.Combine(GirlPlayerIntegration.Out, "jump-sequence-regression.json");
     static Report report;
@@ -228,7 +227,6 @@ public static partial class GirlJumpSequenceRegression
         for (int i = 0; i < SceneManager.sceneCount; i++)
             Require(!SceneManager.GetSceneAt(i).isDirty, "Save all open scenes before running the jump regression.");
         Directory.CreateDirectory(DirectoryPath);
-        Directory.CreateDirectory(RequestDirectoryPath);
         string errorPath = Path.Combine(RequestDirectoryPath, "request-error.txt");
         if (File.Exists(errorPath)) File.Delete(errorPath);
         SessionState.SetString(Mode, mode);

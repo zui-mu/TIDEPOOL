@@ -1,4 +1,5 @@
 using System.Linq;
+using TidePool.Core;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.SceneManagement;
@@ -308,8 +309,7 @@ namespace TidePool.Settings
         //为三个正式场景中尚未分组的音源绑定 Effects 分组
         private void RouteSceneAudio(Scene scene)
         {
-            if (!effectsGroup || !scene.isLoaded ||
-                (scene.name != "MainMenu" && scene.name != "PoolHall_ArmLab_01" && scene.name != "Bathhouse_Spiral_03"))
+            if (!effectsGroup || !scene.isLoaded || !GameScenes.IsKnownName(scene.name))
                 return;
             foreach (GameObject root in scene.GetRootGameObjects())
             {

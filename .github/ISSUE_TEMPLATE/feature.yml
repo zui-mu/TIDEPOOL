@@ -1,0 +1,33 @@
+name: 功能与改进建议
+description: 说明使用场景、改进边界和可验证的结果。
+title: "[Proposal] "
+body:
+  - type: markdown
+    attributes:
+      value: 提案用于讨论。涉及玩法、模块边界或验收变化时，先确认意图并更新对应规范，再实施。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 使用场景与当前困难
+      description: 谁会遇到这个问题，在哪一步遇到？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议与范围
+      description: 说明需要改变的内容、受影响的场景，以及必须保留的现有行为。
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: 如何验收
+      description: 给出可以操作的步骤和可观察结果。
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: 关联资料
+      description: 可附已有规范、相关 Issue、备选方案与资源来源。请勿提交凭据或私有链接。

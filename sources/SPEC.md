@@ -15,7 +15,7 @@ tags: [assets, provenance]
 
 ## 边界
 
-mixamo 的原件与 download_manifest.json、unity-official-tests 的来源提交与许可证是导入来源；已配置的女孩、动画和验证场景位于第一方 Assets。原始来源不因重新命名导入资产而丢失。
+mixamo 的原件与 download_manifest.json、unity-official-tests 的来源提交与许可证是导入来源。已配置的角色和动画位于第一方 Assets，旧角色验证场景仅在 Git 历史中保留。原始来源不因重新命名导入资产而丢失。
 
 [tidepool-jiggle](JigglePhysics/SPEC.md) 拥有该依赖的版本／补丁边界。上游许可证继续有效；根目录新增的协作规则不替代第三方许可，也不凭空为整个项目声明开源许可证。
 

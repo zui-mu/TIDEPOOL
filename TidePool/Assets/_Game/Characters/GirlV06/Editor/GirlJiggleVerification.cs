@@ -5,7 +5,7 @@ using UnityEngine;
 [InitializeOnLoad]
 public static partial class GirlJiggleVerification
 {
-    static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../Temp/GirlJiggle"));
+    static readonly string Folder = TidePoolDevelopmentPaths.Folder("GirlJiggle");
     [Serializable] public sealed class Report { public string action, status, error; public float sag, response, rootError, lengthError, resetError, milliseconds; }
     static GirlJiggleVerification() { EditorApplication.update += Poll; }
     static void Install()

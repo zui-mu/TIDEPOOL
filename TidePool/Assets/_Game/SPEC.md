@@ -16,16 +16,18 @@ tags: [game, composition]
 ## 模块之间的边
 
 - [主菜单](MainMenu/SPEC.md)通过[账号模块](Accounts/SPEC.md)处理登录和本机 MySQL 操作，通过场景路径进入泳池。两关内部仍按原有规则运行。
-- [tidepool-girl](Characters/GirlV06/SPEC.md) 从 [tidepool-player](Scripts/SPEC.md) 消费实际速度、跳跃确认和重置事件；头发再适配本地 Jiggle。
+- [tidepool-girl](Characters/GirlV06/SPEC.md) 从 [tidepool-player](Player/SPEC.md) 消费实际速度、跳跃确认和重置事件，头发再适配本地 Jiggle。
 - [tidepool-gianthand](../../../docs/superpowers/specs/2026-11-02-gianthand-layered-ik-design.md) 采样真实玩家胶囊，通过玩家模块的拥有者接口锁定／搬运；不得把角色临时挂到手掌下代替碰撞处理。此为当前适配契约，不决定长期位移驱动选型。
 - [tidepool-water-cycle](WaterCycle/SPEC.md) 控制水位与信件，通过玩家重置接口清理运动；波浪、波纹和水面查询交给水包。
-- [tidepool-hall-presentation](MonumentHall/SPEC.md) 读取水流程状态改变灯光；[tidepool-wall-eye](WallEye/SPEC.md) 只依赖目标 Transform，不依赖抓取或洪水状态机。
-- [tidepool-player](Scripts/SPEC.md) 中音效消费实际运动与水面查询；相机执行常规跟随，干区相机保护由水流程随后修正。
+- [tidepool-hall-presentation](PoolHall/SPEC.md) 读取水流程状态改变灯光。[tidepool-wall-eye](WallEye/SPEC.md) 只依赖目标 Transform，不依赖抓取或洪水状态机。
+- [tidepool-player](Player/SPEC.md) 中音效消费实际运动与水面查询。相机执行常规跟随，干区相机保护由水流程随后修正。
 - [tidepool-editor](Editor/SPEC.md) 生成／验证场景及资产；专属角色和巨手工具留在各模块 Editor 目录，不成为运行时依赖。
 
 ## 装配约束
 
 ### 泳池通往井底澡堂
+
+门洞预制体由 `Bathhouse/Prefabs` 管理，触发器脚本位于 `Bathhouse/Runtime`。场景仍持有原预制体和脚本 GUID。三个正式场景路径集中于 `Core/Runtime/GameScenes.cs`，构建顺序由 EditorBuildSettings 控制。
 
 首关从深色池厅与巨手开场，沿用保存的环境、角色与水位流程。玩家拾信触发涨水后，沿巨手右下方的门洞经过折角，水位仍处于 `Filling` 时由玩家胶囊触发换场。进入井底澡堂时卸载首关。水涨满后可按 R 复位并重试。
 
@@ -39,4 +41,4 @@ tags: [game, composition]
 
 ## 非运行模块
 
-样例、Recovery 和 TutorialInfo 独立于第一方运行场景。职责外资产的使用与保留遵守 [tidepool-sources](../../../sources/SPEC.md)。
+水体示例保留包内来源。恢复场景及配套光照、模板教程和未投入使用的机械手灰盒可从整理前的[历史版本](../../../docs/archive/README.md)整体取回。职责外资产的使用与保留遵守 [tidepool-sources](../../../sources/SPEC.md)。

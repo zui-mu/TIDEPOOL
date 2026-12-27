@@ -42,8 +42,7 @@ public sealed class GirlHairDynamicsEditor : Editor
         var players = UnityEngine.Object.FindObjectsByType<PlayerMovement>(FindObjectsSortMode.None);
         Require(players.Length == 1, "Expected one scene player.");
         var visual = players[0].transform.Find("GirlVisual"); Require(visual, "GirlVisual is missing.");
-        string backup = Path.Combine(Application.dataPath, "..", "Library", "HairDynamicsImplementation", "ArmLab.before-hair.unity");
-        Directory.CreateDirectory(Path.GetDirectoryName(backup));
+        string backup = Path.Combine(TidePoolDevelopmentPaths.Folder("GirlHairDynamics"), "ArmLab.before-hair.unity");
         if (!File.Exists(backup)) File.Copy(Path.Combine(Application.dataPath, "..", scene.path), backup);
         Undo.IncrementCurrentGroup(); int group = Undo.GetCurrentGroup(); Undo.SetCurrentGroupName("Install braid dynamics");
         try

@@ -1,0 +1,47 @@
+name: 缺陷报告
+description: 提供最短复现步骤、实际结果和对应环境。
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: 请勿上传密码、账号资料、数据库配置或未经脱敏的日志。
+  - type: input
+    id: revision
+    attributes:
+      label: 版本与环境
+      description: 请写明提交短哈希或成品版本、操作系统、Unity 版本和运行方式。
+      placeholder: 例如 Windows 11，Unity 6000.6.7f1，Editor Play，提交短哈希
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 发生位置
+      options:
+        - 主菜单与账号
+        - 泳池与巨手
+        - 井底澡堂与眼珠
+        - 角色、相机或跨场景设置
+        - 导入、资源或开发工具
+        - 文档或其他
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 写明从主菜单进入还是单独打开场景、操作顺序和复现频率。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 预期与实际结果
+      description: 写明预期行为、实际表现及可选的规范链接。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 补充证据
+      description: 可提供脱敏后的首条异常、截图或回归命令与结果。

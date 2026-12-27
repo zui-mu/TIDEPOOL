@@ -43,13 +43,12 @@ Desktop.ini
 *.keystore
 *.jks
 # Preserve project source Assets/.meta, Packages and ProjectSettings.
-# In particular, do not ignore sources/, Development/, work/ or root Temp/.
-# Already tracked historical files stay tracked even when a pattern below matches.
+# sources/ and docs/archive/ are versioned. New editor reports live under TidePool/Logs/.
 
 # ThinkRail workspace-local state (not project documentation)
 /.thinkrail/
 
-# Transient editor command/request channels; never replay on another machine.
+# Legacy workspaces may still have local requests. Never replay them on another machine.
 /TidePool/Development/unity_hall_expansion/unity-command.txt
 /TidePool/Development/unity_hall_expansion/dream-command.txt
 /TidePool/Development/unity_monument/command.txt
@@ -61,7 +60,7 @@ Desktop.ini
 /TidePool/Development/character_integration/command.txt
 /TidePool/Development/character_validation/check-import.request
 
-# Regenerated editor readiness/health signals (existing snapshots are not untracked).
+# Legacy editor readiness/health signals
 /TidePool/Development/unity_hall_expansion/dream-ready.txt
 /TidePool/Development/unity_hall_expansion/capture-requested.txt
 /TidePool/Development/unity_monument/ready.txt

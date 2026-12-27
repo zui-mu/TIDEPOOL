@@ -30,4 +30,4 @@ GiantHandLineView、FingerLineView 读取实际关节点连线；GiantHandGimbal
 
 ## 命名与序列化
 
-本目录有带命名空间的 GraspRig、PlayerCapsuleSampler；AutoGrasp/Runtime 中还存在不同 GUID 的同名全局占位类。有效性以命名空间、GUID 和实际场景引用判断；不得仅按短类名删除或批量替换。
+使用本目录中带命名空间的 GraspRig 和 PlayerCapsuleSampler。旧 AutoGrasp 下的三个空占位组件及早期 Gimbal 灰盒由整理前版本保留。登录与泳池均需 GimbalFinish，线框材质由 GiantHand/Materials 管理。用命名空间、GUID 和实际场景引用区分组件。

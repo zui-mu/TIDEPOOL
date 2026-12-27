@@ -44,9 +44,10 @@ public static partial class GirlHairDynamicsRegression
         public Vector3 scalpCenterInHead, scalpExtents;
     }
     const string CharacterRoot = "Assets/_Game/Characters/GirlV06/";
-    static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-    public static string RequestPath => Path.Combine(ProjectRoot, "Temp", "GirlHairDynamics", "request.json");
-    public static string ReportPath => Path.Combine(ProjectRoot, "Development", "character_integration", "hair-dynamics-report.json");
+    static readonly string Folder = TidePoolDevelopmentPaths.Folder("GirlHairDynamics");
+    static string StatusPath => Path.Combine(Folder, "status.json");
+    public static string RequestPath => Path.Combine(Folder, "request.json");
+    public static string ReportPath => Path.Combine(GirlPlayerIntegration.Out, "hair-dynamics-report.json");
     static readonly BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     static Report report;
     static Type HairType => Type.GetType("GirlHairDynamics, Assembly-CSharp");
@@ -72,7 +73,7 @@ public static partial class GirlHairDynamicsRegression
                 dirty = Enumerable.Range(0, SceneManager.sceneCount).Any(i => SceneManager.GetSceneAt(i).isDirty),
                 hair = ReadHairSnapshot()
             };
-            File.WriteAllText(Path.Combine(ProjectRoot, "Temp", "GirlHairDynamics", "status.json"), JsonUtility.ToJson(snapshot, true));
+            File.WriteAllText(StatusPath, JsonUtility.ToJson(snapshot, true));
             return;
         }
         report = new Report { id = request.id, mode = request.action, date = DateTime.Now.ToString("s"), status = "running", scene = SceneManager.GetActiveScene().path };
@@ -491,7 +492,7 @@ public static partial class GirlHairDynamicsRegression
         leftRestTip = liveHair.head.InverseTransformPoint(liveHair.left.bones[3].TransformPoint(liveHair.left.tipOffset));
         rightRestTip = liveHair.head.InverseTransformPoint(liveHair.right.bones[3].TransformPoint(liveHair.right.tipOffset));
         leftRoot = liveHair.head.InverseTransformPoint(liveHair.left.bones[0].position); rightRoot = liveHair.head.InverseTransformPoint(liveHair.right.bones[0].position);
-        report.frameDirectory = Path.Combine(ProjectRoot, "Library", "HairDynamicsImplementation", "frames-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+        report.frameDirectory = Path.Combine(Folder, "frames-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
         Directory.CreateDirectory(report.frameDirectory); playInitialized = true; sawReset = false; imageIndex = 0;
         initialPlayId = report.id; statusProbeSent = statusProbeObserved = false;
         previousStage = -1; playStart = Time.frameCount; playLastFrame = -1; playDeadline = EditorApplication.timeSinceStartup + 240;
@@ -514,7 +515,7 @@ public static partial class GirlHairDynamicsRegression
             }
             if (statusProbeSent && !statusProbeObserved && runtimeFrames >= 8)
             {
-                string statusFile = Path.Combine(ProjectRoot, "Temp", "GirlHairDynamics", "status.json");
+                string statusFile = StatusPath;
                 Require(File.Exists(statusFile), "Status needs a separate response without replacing capture evidence.");
                 var status = JsonUtility.FromJson<Report>(File.ReadAllText(statusFile));
                 Require(status.id == "probe-" + initialPlayId && status.playing && report.id == initialPlayId,

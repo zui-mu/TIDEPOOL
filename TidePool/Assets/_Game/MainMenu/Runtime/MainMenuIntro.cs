@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using TidePool.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -11,7 +12,6 @@ namespace TidePool.MainMenu
 {
     public sealed class MainMenuIntro : MonoBehaviour
     {
-        private const string PoolPath = "Assets/_Game/Scenes/PoolHall_ArmLab_01.unity";
         [SerializeField] private MainMenuController controller;
         [SerializeField] private Camera fallbackCamera;
         [SerializeField] private GameObject fallbackBackground;
@@ -52,7 +52,7 @@ namespace TidePool.MainMenu
         {
             if (loading || IsReady || transitioning) return;
             menu = gameObject.scene;
-            int index = SceneUtility.GetBuildIndexByScenePath(PoolPath);
+            int index = SceneUtility.GetBuildIndexByScenePath(GameScenes.Pool);
             if (index < 0)
             {
                 controller.PresentationStatus("The pool hall is missing from the build.", true);
@@ -61,7 +61,7 @@ namespace TidePool.MainMenu
             loading = true;
             controller.PresentationStatus("Opening the pool hall…", false);
             SceneManager.sceneLoaded += OnSceneLoaded;
-            Scene existing = SceneManager.GetSceneByPath(PoolPath);
+            Scene existing = SceneManager.GetSceneByPath(GameScenes.Pool);
             if (existing.isLoaded)
                 OnSceneLoaded(existing, LoadSceneMode.Additive);
             else if (!TryLoadPool(index))
@@ -89,7 +89,7 @@ namespace TidePool.MainMenu
         //接管泳池的相机和开场水位，替换备用布景
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.path != PoolPath) return;
+            if (scene.path != GameScenes.Pool) return;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             pool = PoolOpeningSession.Open(scene, openingHeight);
             if (!pool)

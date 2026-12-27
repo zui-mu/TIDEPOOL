@@ -4,12 +4,13 @@ import { basename, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const project = fileURLToPath(new URL('../../TidePool/', import.meta.url));
+const editorOutput = join(project, 'Logs', 'Editor');
 const editor = process.env.UNITY_EDITOR;
 const checks = [
   {
     name: 'import',
     method: 'GirlV06ProjectImportCheck.RunBatch',
-    report: 'Development/character_validation/project-import-check.json',
+    report: 'character_validation/project-import-check.json',
     marker: 'Girl v06 project import check passed=True',
   },
   {
@@ -21,12 +22,70 @@ const checks = [
   {
     name: 'player',
     method: 'GirlPlayerIntegrationTest.RunBatch',
-    report: 'Development/character_integration/runtime-report.json',
+    report: 'character_integration/runtime-report.json',
   },
   {
     name: 'water',
     method: 'PoolWaterCycleRegression.RunBatch',
     marker: 'TidePool water regression passed',
+  },
+];
+
+// Opt in explicitly: the login exercise creates and removes a temporary MySQL account.
+// Play checks exit from Unity, synchronous checks need -quit.
+const gameplayChecks = [
+  {
+    name: 'login',
+    method: 'MainMenuLoginCheck.RunBatch',
+    marker: 'Main menu login flow passed',
+  },
+  {
+    name: 'settings-data',
+    method: 'TidePool.Settings.Editor.GameSettingsDataCheck.Run',
+    marker: 'GameSettingsDataCheck PASS',
+    quit: true,
+  },
+  {
+    name: 'settings-panel',
+    method: 'TidePool.Settings.GameSettingsPanelCheck.Run',
+    marker: 'GameSettingsPanelCheck passed.',
+    quit: true,
+  },
+  {
+    name: 'settings-flow',
+    method: 'GameSettingsFlowCheck.RunBatch',
+    marker: 'Game settings flow passed',
+  },
+  {
+    name: 'grab',
+    method: 'TidePool.GiantHand.Editor.GiantHandGrabFeedbackCheck.RunBatch',
+    marker: 'GIANT HAND GRAB FEEDBACK PLAY PASS',
+  },
+  {
+    name: 'transition',
+    method: 'BathhouseFlowCheck.RunBatch',
+    marker: 'Bathhouse flow passed',
+  },
+  {
+    name: 'stairs',
+    method: 'SpiralBathhousePathCheck.Run',
+    marker: 'SPIRAL PATH PASS:',
+    quit: true,
+  },
+  {
+    name: 'gaze',
+    method: 'SpiralEyeGazeCheck.RunBatch',
+    marker: 'SPIRAL EYE GAZE PASS',
+  },
+  {
+    name: 'steam',
+    method: 'SpiralBathhouseSteamCheck.RunBatch',
+    marker: 'SPIRAL BATHHOUSE STEAM PLAY PASS',
+  },
+  {
+    name: 'jet',
+    method: 'BathhouseWaterJetCheck.RunBatch',
+    marker: 'BATHHOUSE WATER JET PLAY PASS',
   },
 ];
 
@@ -49,8 +108,8 @@ function getEditorVersion() {
 
 function runCheck(check, version, outputDirectory) {
   const log = join(outputDirectory, check.name + '.log');
-  const report = check.report && join(project, check.report);
-  // Character checks write to historical report paths that can already contain a PASS.
+  const report = check.report && join(editorOutput, check.report);
+  // Ignore stale results from a previous local run.
   const previousWrite = report && statSync(report, { bigint: true, throwIfNoEntry: false })?.mtimeNs;
   const args = ['-batchmode', '-projectPath', project, '-executeMethod', check.method, '-logFile', log];
   if (check.quit) args.push('-quit');
@@ -88,6 +147,14 @@ function runCheck(check, version, outputDirectory) {
 }
 
 try {
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length && args[0] !== '--gameplay')) {
+    throw new Error('Usage: node --env-file=.env.local scripts/ci/run-unity.mjs [--gameplay]');
+  }
+  if (args.includes('--gameplay')) {
+    console.log('Gameplay checks enabled. Login will create and remove a temporary local MySQL account.');
+    checks.push(...gameplayChecks);
+  }
   const version = getEditorVersion();
   const logs = join(project, 'Logs', 'ci');
   mkdirSync(logs, { recursive: true });

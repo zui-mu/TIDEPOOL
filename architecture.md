@@ -21,7 +21,13 @@ tags: [architecture, governance]
 - [tidepool-main-menu](TidePool/Assets/_Game/MainMenu/SPEC.md)组织启动 UI 与场景入口，经由[tidepool-accounts](TidePool/Assets/_Game/Accounts/SPEC.md)访问本机课程账号数据。
 - [tidepool-sources](sources/SPEC.md) 拥有原始资源、来源与许可证；其中 Jiggle 是真实本地 UPM 依赖，不是下载缓存。
 - [tidepool-water-package](TidePool/Packages/com.abstractocclusion.webgpuwater/SPEC.md) 拥有水模拟／渲染的包级边界；水位剧情不进入该包。
-- `Development/`、备份、`work/`、根 `Temp/` 的历史记录不构成运行时模块。开发产物的保留规则见 [协作指南](CONTRIBUTING.md)。
+- [历史归档](docs/archive/README.md) 保存过往开发记录和备份。活跃工具只向 Unity 工程内受忽略的日志或缓存目录写临时数据。开发产物的保留规则见 [协作指南](CONTRIBUTING.md)。
+
+## 实现位置
+
+第一方代码按功能组织。跨界的少量常量和接口放在 `Assets/_Game/Core/Runtime`，此层不引用关卡组件。玩家运动、跟随镜头和脚步声共用 `Player/Runtime`。首关场景美术和灯光归 `PoolHall`，水位、信件与干区相机保护归 `WaterCycle`。角色、巨手、眼球及主菜单保留已有的专用目录。模块内的编辑器工具集中到各自的 `Editor`。
+
+运行时使用 `GameScenes` 约定加载路径。设置界面通过 `IAimMode` 查询当前场景的瞄准状态并释放瞄准，输入顺序见[共用设置](TidePool/Assets/_Game/MainMenu/SPEC.md#共用设置)。保留现有场景序列化字段和调用方使用的公开常量。
 
 ```mermaid
 flowchart LR
@@ -29,7 +35,7 @@ flowchart LR
   Game --> Jiggle[本地 Jiggle 包]
   Editor[第一方 Editor 工具] --> Game
   Editor --> Water
-  Editor --> Archive[开发输出与验证证据]
+  Editor --> Logs[本地日志与验证输出]
   Sources[原始模型与动画] -.导入与来源追溯.-> Game
 ```
 

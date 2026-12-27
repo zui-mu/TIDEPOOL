@@ -7,12 +7,11 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Keep the existing preview menu, batch entry points and output locations.
 //泳池大厅验证快照与运行截图
 public static class PoolHallExpansionEditor
 {
     //快照和截图的输出目录
-    static string OutputRoot => TidePoolDevelopmentPaths.Folder("unity_hall_expansion");
+    static string OutputRoot => TidePoolDevelopmentPaths.Folder("PoolHall");
 
     //检查场景里是否有生成快照所需的对象
     [MenuItem("Tools/TidePool/Write Validation Snapshot", true)]

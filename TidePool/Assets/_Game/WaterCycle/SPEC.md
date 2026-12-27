@@ -12,6 +12,8 @@ tags: [water, interaction]
 
 ## 职责与现状
 
+Runtime 集中存放水位、开关、湿度、信件和相机保护脚本。Materials、Shaders 存放配套表现资源。池厅灯光仍由 PoolHall 读取当前状态。
+
 PoolWaterCycle 拥有场景的水位流程，不重写外部水包的波浪模拟。当前状态为 Pool → Draining → Empty → Filling → Flooded：靠近控制点按 E 开始排水；Empty 后拾取信件触发回水／上涨，不是再按一次 E 切换。
 
 巨手造成的致命抓取在释放角色后复用同一个关卡重置。水位、信件和下渗效果恢复初始，玩家回首次进入泳池的位置与朝向；血量和受击反馈由[巨手玩法](../../../../docs/superpowers/specs/2026-11-02-gianthand-layered-ik-design.md#抓取编排与玩家边界)拥有。

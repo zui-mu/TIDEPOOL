@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 public static class BathhouseShootingPreview
 {
     private const string Source = "Assets/_Game/Characters/GirlV06/Editor/MixamoSources/Shooting.fbx";
-    private const string Output = "Logs/BathhouseWaterJet/Animation";
+    private const string Output = "Logs/Editor/BathhouseWaterJet/Animation";
     private const string ClipPath = "Assets/_Game/Bathhouse/Spiral/Generated/Bathhouse Shooting.anim";
 
     internal static AnimationClip LoadClip() => AssetDatabase.LoadAssetAtPath<AnimationClip>(ClipPath);

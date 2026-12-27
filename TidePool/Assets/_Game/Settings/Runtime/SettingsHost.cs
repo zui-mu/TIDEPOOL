@@ -1,7 +1,7 @@
 using System;
 using System.Collections;
 using AbstractOcclusion.WebGpuWater;
-using TidePool.Bathhouse;
+using TidePool.Core;
 using TidePool.MainMenu;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -16,9 +16,9 @@ namespace TidePool.Settings
     [DisallowMultipleComponent]
     public sealed class SettingsHost : MonoBehaviour
     {
-        public const string LoginScene = "Assets/_Game/Scenes/MainMenu.unity";
-        public const string PoolScene = "Assets/_Game/Scenes/PoolHall_ArmLab_01.unity";
-        public const string BathhouseScene = "Assets/_Game/Scenes/Bathhouse_Spiral_03.unity";
+        public const string LoginScene = GameScenes.Login;
+        public const string PoolScene = GameScenes.Pool;
+        public const string BathhouseScene = GameScenes.Bathhouse;
 
         [SerializeField] private SettingsPanel panel;
         [SerializeField] private Button entry;
@@ -34,7 +34,7 @@ namespace TidePool.Settings
         private static SettingsHost modalHost;
         private static int blockThroughFrame = -1;
         private GameSettingsRuntime settings;
-        private BathhouseAimController bathhouseAim;
+        private IAimMode aim;
         private EventSystem sceneEvents;
         private PoolOpeningSession opening;
         private GameObject lastLoginSelection;
@@ -51,6 +51,8 @@ namespace TidePool.Settings
 
         public bool IsOpen => modalHost == this;
         public bool IsReadingLetter => ReadingLetter;
+        // An interface reference survives destruction of its native Unity component.
+        private IAimMode SceneAim => (aim as UnityEngine.Object) != null ? aim : null;
         public static bool BlocksGameplayInput => modalHost != null || Time.frameCount <= blockThroughFrame;
         public static bool HandlesLetterEscape(Scene scene) =>
             FindInScene<SettingsHost>(scene) is { isActiveAndEnabled: true } host && host.ReadingLetter;
@@ -100,10 +102,12 @@ namespace TidePool.Settings
         {
             if (!loginMenu && !pool)
             {
-                bathhouseAim = FindInScene<BathhouseAimController>(gameObject.scene);
                 var notes = new System.Collections.Generic.List<PoolLetterPickup>();
                 foreach (var root in gameObject.scene.GetRootGameObjects())
+                {
+                    if (SceneAim == null) aim = root.GetComponentInChildren<IAimMode>(true);
                     notes.AddRange(root.GetComponentsInChildren<PoolLetterPickup>(true));
+                }
                 bathhouseLetters = notes.ToArray();
             }
             settings = GameSettingsRuntime.Instance;
@@ -131,7 +135,7 @@ namespace TidePool.Settings
             }
 
             if (!CanUseSettings()) return;
-            if (bathhouseAim && bathhouseAim.IsAiming) return;
+            if (SceneAim?.IsAiming == true) return;
             if (ReadingLetter is { } reading)
             {
                 reading.CloseLetter();
@@ -155,7 +159,7 @@ namespace TidePool.Settings
             if (!settings || modalHost || !CanUseSettings() || ReadingLetter)
                 return false;
 
-            if (bathhouseAim) bathhouseAim.EndAim();
+            SceneAim?.EndAim();
             modalHost = this;
             previousSelection = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
             if (loginMenu && previousSelection == entry.gameObject)

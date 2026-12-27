@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TidePool.Core;
 using TidePool.Settings;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -9,7 +10,7 @@ namespace TidePool.Bathhouse
 {
     [DefaultExecutionOrder(-100)]
     [DisallowMultipleComponent]
-    public sealed class BathhouseAimController : MonoBehaviour
+    public sealed class BathhouseAimController : MonoBehaviour, IAimMode
     {
         public const string AimLayer = "Bathhouse Aim";
         public const string ClipTimeParameter = "BathhouseShootingTime";
@@ -51,6 +52,7 @@ namespace TidePool.Bathhouse
 
         public bool IsAiming => state != AimState.Roaming;
         public bool IsReady => state == AimState.Ready;
+        void IAimMode.EndAim() => EndAim();
 
         private void Awake()
         {

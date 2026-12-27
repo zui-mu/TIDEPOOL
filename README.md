@@ -1,17 +1,20 @@
 # TidePool
 
-基于 Unity 的可解释骨骼 FK／IK／Shape IK 课程研究工程。池厅、玩家、巨手与水体是数学演示的宿主，不以完整商业游戏为验收标准。
+TidePool 是一款 Unity 第三人称探索游戏，也是研究骨骼 FK、IK 和 Shape IK 的课程工程。玩家登录后进入巨手泳池，排水、拾信，在水位上涨时穿过门洞，再沿螺旋澡堂的台阶向上探索。
 
-**设计事实源是 Spec，不是代码现状或旧测试报告。** 本轮 Spec 均为待审阅的 `draft`；未实现要求与未决事项已明确区分。
+**[第一次运行](docs/getting-started.md) · [模块导航](docs/README.md) · [提交改动](CONTRIBUTING.md) · [测试指南](docs/testing.md) · [资源来源](docs/third-party.md)**
 
 ## 从哪里开始
 
-- [目标与需求](goal-and-requirements.md)：项目目的、范围、能力与非目标。
-- [系统架构](architecture.md)：系统边界、依赖与设计变更规则。
-- [文档与 Spec 索引](docs/README.md)：模块树、已采纳设计与历史资料。
-- [贡献指南](CONTRIBUTING.md)：分支、Git／LFS、资产提交和验证约定。
-- [AGENTS.md](AGENTS.md)：代理必须遵守的执行规则。
-- [测试指南](docs/testing.md)：检查入口、输出、副作用与已知验证缺口。
+| 任务 | 代码入口 | 验证路径 |
+| --- | --- | --- |
+| 登录、注册和菜单交接 | [MainMenu](TidePool/Assets/_Game/MainMenu/Runtime)、[Accounts](TidePool/Assets/_Game/Accounts/Runtime) | 主菜单连接本机 MySQL |
+| 排水、拾信和躲避抓取 | [WaterCycle](TidePool/Assets/_Game/WaterCycle/Runtime)、[GiantHand](TidePool/Assets/_Game/GiantHand)、[PoolHall](TidePool/Assets/_Game/PoolHall) | 首关抓取、重生与门洞切换 |
+| 眼球、喷水和结局 | [Bathhouse](TidePool/Assets/_Game/Bathhouse/Spiral/Runtime) | 澡堂开花洒、瞄准、命中、落地 |
+| 移动、镜头与动画 | [Player](TidePool/Assets/_Game/Player/Runtime)、[Characters](TidePool/Assets/_Game/Characters/GirlV06) | 两关走跑跳、转镜头和控制权恢复 |
+| 场景路径和设置 | [Core](TidePool/Assets/_Game/Core/Runtime)、[Settings](TidePool/Assets/_Game/Settings/Runtime) | 读信、瞄准、暂停与返回登录 |
+
+研究目标见[目标与需求](goal-and-requirements.md)，模块边界见[系统架构](architecture.md)。各模块 Spec 仍为待审阅的草案。使用代理时请先读 [AGENTS.md](AGENTS.md)。
 
 ## 克隆与打开
 
@@ -19,8 +22,8 @@
 
 ```sh
 git lfs install
-git clone <仓库地址>
-cd <克隆后的仓库目录>
+git clone https://github.com/zui-mu/TIDEPOOL.git
+cd TIDEPOOL
 git lfs pull
 ```
 
@@ -57,15 +60,21 @@ ArmLab 的当前输入直接使用新版 Input System：
 - `TidePool/Packages/`、`TidePool/ProjectSettings/`：包源码／解析清单及工程设置。
 - `sources/`：原始资源和来源；其中 JigglePhysics 是正式本地依赖。
 - `docs/`、根目标／架构文档、各模块 `SPEC.md`：设计、协作与验证说明。
-- `TidePool/Development/`、`TidePool/HallExpansionBackups/`、`work/`、根 `Temp/`：保留的开发证据／历史文件，不等于 Unity 缓存，不拖入 Assets。
+- [docs/archive/](docs/archive/README.md) 集中保留早期实验、备份与开发证据。只在回溯历史时查看。
 
-Unity 生成缓存、本机配置及精确列出的工具通信文件由 `.gitignore` 排除。已跟踪历史文件不会因新增 ignore 自动停止跟踪；本轮不做批量清理或 LFS 历史迁移。
+编辑器报告写入 `TidePool/Logs/Editor/`，批处理日志写入 `TidePool/Logs/ci/`。这两个目录和 `.env.local` 仅在本机使用。新成员可按[上手指南](docs/getting-started.md)配置独立的 MySQL 测试库。
 
 ## 检查与保存
 
 在 Unity 中可运行 `Tools > GiantHand > Run Math Checks` 或 `Tools > Girl V06 > 4 - Check project assets`。其他菜单可能进入 Play、模拟输入或保存场景，先阅读 [测试指南](docs/testing.md)，不要把安装菜单当成只读检查。
 
-提交前：
+在独立检出中完成环境配置后，可运行完整玩法检查。它会在本机测试库创建和删除临时玩家。GitHub Actions 只做仓库检查。
+
+```sh
+node --env-file=.env.local scripts/ci/run-unity.mjs --gameplay
+```
+
+提交前检查改动范围。
 
 ```sh
 git status --short

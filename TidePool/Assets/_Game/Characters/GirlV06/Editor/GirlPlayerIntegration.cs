@@ -15,7 +15,7 @@ public static class GirlPlayerIntegration
 {
     public const string Root = "Assets/_Game/Characters/GirlV06";
     public const string ScenePath = "Assets/_Game/Scenes/PoolHall_ArmLab_01.unity";
-    public static string Out => TidePoolDevelopmentPaths.Folder("character_integration");
+    public static string Out { get; } = TidePoolDevelopmentPaths.Folder("character_integration");
     public static string ControllerPath => Root + "/Animations/GirlV06_Locomotion.controller";
     [Serializable] public class Report
     {

@@ -97,7 +97,7 @@ public static class SpiralBathhouseSteamCheck
         Require(!atmosphere.GetComponentInChildren<Collider>(), "Decorative steam must not add collision.");
         Require(Sprays(atmosphere).Length == 0, "The dry entrance must start with every shower off.");
         float low = RenderSettings.fogDensity;
-        string previews = "Logs/SpiralBathhouse/WalkResponses/Previews";
+        string previews = "Logs/Editor/SpiralBathhouse/WalkResponses/Previews";
         Directory.CreateDirectory(previews);
         var camera = Camera.main;
         Require(camera, "Missing the saved Main Camera.");

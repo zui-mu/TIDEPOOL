@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 public static class GirlV06ProjectImportCheck
 {
     const string Root="Assets/_Game/Characters/GirlV06";
-    static string Out=>Path.GetFullPath(Path.Combine(Application.dataPath,"../Development/character_validation"));
+    static string Out => TidePoolDevelopmentPaths.Folder("character_validation");
     static string Request=>Path.Combine(Out,"check-import.request");
     [Serializable] public class Report
     {
@@ -32,7 +32,6 @@ public static class GirlV06ProjectImportCheck
     [MenuItem("Tools/Girl V06/4 - Check project assets")]
     public static void Run()
     {
-        Directory.CreateDirectory(Out);
         var before=SceneManager.GetActiveScene();bool dirtyBefore=before.isDirty;
         var report=new Report{date=DateTime.Now.ToString("s"),unityVersion=Application.unityVersion,activeSceneBefore=before.path,scriptsCompiled=true};
         try

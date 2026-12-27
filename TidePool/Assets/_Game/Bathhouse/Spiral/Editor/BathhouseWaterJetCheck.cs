@@ -20,7 +20,7 @@ using Object = UnityEngine.Object;
 public static class BathhouseWaterJetCheck
 {
     private const string Marker = "TidePool.BathhouseWaterJetCheck";
-    private const string Output = "Logs/BathhouseWaterJet/Recording";
+    private const string Output = "Logs/Editor/BathhouseWaterJet/Recording";
     private static IEnumerator sequence;
     private static double deadline;
     private static int lastFrame;
@@ -61,7 +61,7 @@ public static class BathhouseWaterJetCheck
     public static void BuildWindowsBatch()
     {
         Require(Application.isBatchMode, "Use the batch editor to build the Windows verification player.");
-        const string directory = "Logs/BathhouseWaterJet/Windows";
+        const string directory = "Logs/Editor/BathhouseWaterJet/Windows";
         Directory.CreateDirectory(directory);
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
@@ -254,7 +254,7 @@ public static class BathhouseWaterJetCheck
                 if (!capturedStream && waterLine.enabled &&
                     Vector3.Distance(waterLine.GetPosition(0), waterLine.GetPosition(1)) > .6f)
                 {
-                    string directory = "Logs/SpiralBathhouse/EntryLetter";
+                    string directory = "Logs/Editor/SpiralBathhouse/EntryLetter";
                     Directory.CreateDirectory(directory);
                     Canvas.ForceUpdateCanvases();
                     var viewPosition = camera.transform.position;
@@ -589,7 +589,7 @@ public static class BathhouseWaterJetCheck
             return point.z > 0f && point.x > .02f && point.x < .98f && point.y > .02f && point.y < .98f;
         });
         Require(framedEyes >= 10, $"The ground-level composition should visibly frame the gaze of the hanging eyes. Framed={framedEyes}.");
-        string output = "Logs/BathhouseTearRain";
+        string output = "Logs/Editor/BathhouseTearRain";
         Directory.CreateDirectory(output);
         SpiralBathhouseAuthoring.Capture(camera, Path.Combine(output, "ending-ceiling.png"),
             camera.transform.position, ceilingRain.transform.position, camera.fieldOfView);

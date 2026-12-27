@@ -139,6 +139,23 @@ function validateBuildScenes(head, files) {
   if (!enabledCount) throw new Error('EditorBuildSettings.asset must contain an enabled scene');
 }
 
+function validateAssetGuids(head) {
+  // Inspect the reviewed revision, not the checkout. Only a top-level guid declares ownership.
+  const lines = git('grep', '-I', '-z', '^guid:', head, '--', 'TidePool/Assets/*.meta');
+  const owners = new Map();
+  for (const line of lines.split('\n')) {
+    const [source, declaration] = line.split('\0');
+    const guid = /^guid:\s*([0-9a-f]{32})\s*$/i.exec(declaration)?.[1].toLowerCase();
+    if (!guid) continue;
+    const path = source.slice(head.length + 1);
+    const previous = owners.get(guid);
+    if (previous && previous !== path) {
+      throw new Error('Duplicate Unity GUID ' + guid + ' in ' + previous + ' and ' + path);
+    }
+    owners.set(guid, path);
+  }
+}
+
 function validateJigglePackage(head, files) {
   const name = 'com.gator-dragon-games.jigglephysics';
   const manifest = JSON.parse(git('show', head + ':TidePool/Packages/manifest.json'));
@@ -175,6 +192,7 @@ function check() {
   git('diff', '--check', base, head, '--');
   validateMetaPairs(base, head, paths);
   validateBuildScenes(head, files);
+  validateAssetGuids(head);
   validateJigglePackage(head, files);
   git('lfs', 'fsck', '--pointers', '--dry-run', head);
   console.log('Repository checks passed for ' + run.branch + ' (' + base.slice(0, 8) + '..' + head.slice(0, 8) + ').');

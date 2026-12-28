@@ -55,6 +55,25 @@ node --env-file=.env.local scripts/ci/run-unity.mjs --gameplay
 3. 核对是检查、测试还是安装／保存命令；`Tools > Girl V06 > 5`、`11` 等安装入口可能改场景／资源，不能当作只读验证。
 4. 完成后退出 Play，检查 Console、报告、场景 dirty 状态与 git diff；不要自动保存测试临时对象。
 
+## Windows 离线分享版
+
+只在 Windows 上手动运行。先按上文准备独立检出与 `.env.local`，在仓库根使用 PowerShell。使用一个尚不存在的项目外输出目录。离线测试无需账号库，课程版仍按下方登录回归单独验收。
+
+```powershell
+$editor = node --env-file=.env.local -e "console.log(process.env.UNITY_EDITOR)"
+$project = (Resolve-Path -LiteralPath TidePool).Path
+New-Item -ItemType Directory -Force -Path "$project/Logs" | Out-Null
+& $editor -batchmode -projectPath $project -tidePoolOffline -executeMethod OfflineMenuCheck.RunBatch -logFile "$project/Logs/offline-check.log" | Out-Null
+if ($LASTEXITCODE -or !(Select-String -Quiet -LiteralPath "$project/Logs/offline-check.log" -Pattern 'OFFLINE MENU PASS')) { throw 'Offline menu check failed' }
+$env:TIDEPOOL_OFFLINE_OUTPUT = Join-Path (Split-Path -Parent $PWD.Path) 'TidePool-Offline-Windows-x64'
+& $editor -batchmode -quit -buildTarget Win64 -projectPath $project -executeMethod OfflineWindowsBuild.Run -logFile "$project/Logs/offline-build.log" | Out-Null
+if ($LASTEXITCODE) { throw 'Offline build failed' }
+```
+
+确认三个按钮均可点击，Play 后钢框在镜头移向玩家之前消失。进泳池后从设置返回主菜单，再次点 Play 应能重新开始。检查退出按钮能关闭播放器。
+
+按[交付规范](../TidePool/SPEC.md#windows-离线分享版)收集运行文件、使用说明和第三方许可。排除调试目录、数据库配置和本机曲目。将 ZIP 解压到另一个目录，使用无效的 `TIDEPOOL_MYSQL_CONFIG` 路径测试离线入口。保留构建和运行日志在压缩包之外。
+
 ## 巨手
 
 - `Tools > GiantHand > Run Math Checks`，入口 `TidePool.GiantHand.Editor.GiantHandMathChecks.Run`：FK、腕掌、目标、锁拥有权、等长圆弧及驱动的部分断言，结果在 Console。

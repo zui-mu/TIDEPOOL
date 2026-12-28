@@ -227,7 +227,8 @@ namespace TidePool.MainMenu
             if (seepage) floating.Volume = seepage.water;
             wordmark.rectTransform.anchorMin = wordmark.rectTransform.anchorMax = wordmark.rectTransform.pivot = new Vector2(.5f, .5f);
             wordmark.rectTransform.sizeDelta = new Vector2(928f, 310f);
-            titleGroup = wordmark.gameObject.AddComponent<CanvasGroup>();
+            // The course menu's separate Exit link must fade with the title too.
+            titleGroup = wordmark.transform.parent.gameObject.AddComponent<CanvasGroup>();
         }
 
         //创建控制台的世界空间画布，用泳池相机处理 UI 点击
@@ -252,6 +253,7 @@ namespace TidePool.MainMenu
             formGroup.blocksRaycasts = false;
             formGroup.interactable = false;
             titleGroup.blocksRaycasts = false;
+            titleGroup.interactable = false;
             if (UnityEngine.EventSystems.EventSystem.current)
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
             MakeFrameTranslucent();
@@ -266,22 +268,30 @@ namespace TidePool.MainMenu
                 float drain = Ease(elapsed, .12f, 2.7f);
                 pool.Water.UpdateOpening(Mathf.Lerp(openingHeight, pool.Water.poolHeight, drain),
                     Mathf.Lerp(PoolOpeningSession.InitialIntensity, 0f, drain));
-                //同步淡出表单、字标、控制台灯光和钢框
-                float fade = 1f - Ease(elapsed, .4f, 1.55f);
-                formGroup.alpha = titleGroup.alpha = fade;
-                consoleLight.intensity = keyIntensity * fade;
-                foreach (Material material in frameMaterials)
-                {
-                    Color color = material.color;
-                    color.a = fade;
-                    material.color = color;
-                }
-                //淡出开始后只触发一次钢框和字标的滴水粒子
-                if (!emitted && elapsed > .42f)
+                if (!emitted && elapsed >= .18f)
                 {
                     EmitDrops(steelFrame, new Vector2(2.05f, 2.17f), 96);
                     EmitDrops(wordmarkAnchor, new Vector2(3.3f, .93f), 74);
                     emitted = true;
+                }
+                // 镜头在 1.12 秒开始移动。在此之前关掉实体，避免透明材质的反光残留。
+                if (steelFrame.gameObject.activeSelf)
+                {
+                    float fade = 1f - Ease(elapsed, .14f, .9f);
+                    formGroup.alpha = titleGroup.alpha = fade;
+                    consoleLight.intensity = keyIntensity * fade;
+                    foreach (Material material in frameMaterials)
+                    {
+                        Color color = material.color;
+                        color.a = fade;
+                        material.color = color;
+                    }
+                    if (fade <= 0f)
+                    {
+                        steelFrame.gameObject.SetActive(false);
+                        wordmarkAnchor.gameObject.SetActive(false);
+                        titleGroup.gameObject.SetActive(false);
+                    }
                 }
                 //推进巨手动作，将相机和视野过渡到玩法状态
                 pool.MoveHand(Ease(elapsed, .16f, 1.28f), Ease(elapsed, 1.1f, 3.25f));

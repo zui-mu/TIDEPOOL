@@ -16,6 +16,12 @@ TidePool 是一款 Unity 第三人称探索游戏，也是研究骨骼 FK、IK �
 
 研究目标见[目标与需求](goal-and-requirements.md)，模块边界见[系统架构](architecture.md)。各模块 Spec 仍为待审阅的草案。使用代理时请先读 [AGENTS.md](AGENTS.md)。
 
+## 只想试玩
+
+拿到 Windows x64 **离线版 ZIP** 后，先完整解压，再双击解压目录中的 `TidePool.exe`，点 **Play** 进入泳池。保留同目录的 `TidePool_Data`、运行库与其他文件。无需安装 Unity、Docker 或 MySQL。关卡中按 Esc 打开设置，选择 **Back to menu** 返回主菜单。
+
+工程默认保留课程版登录。离线版制作与验证步骤见[测试指南](docs/testing.md#windows-离线分享版)。
+
 ## 克隆与打开
 
 需要 Git、Git LFS 和 Unity Hub。编辑器版本以 [ProjectVersion.txt](TidePool/ProjectSettings/ProjectVersion.txt) 为准，当前 **6000.6.7f1**。

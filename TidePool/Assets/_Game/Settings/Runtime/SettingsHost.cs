@@ -96,6 +96,8 @@ namespace TidePool.Settings
         {
             sceneEvents = input.GetComponent<EventSystem>();
             entry.onClick.AddListener(OpenFromButton);
+            if (loginMenu && GameEdition.IsOffline)
+                loginMenu.PrepareOfflineMenu(entry, sceneEvents);
         }
 
         private void Start()
@@ -189,7 +191,7 @@ namespace TidePool.Settings
             if (!IsOpen || returning || loginMenu || settings.DisplayChangePending) return;
             if (SceneUtility.GetBuildIndexByScenePath(LoginScene) != 0)
             {
-                panel.SetReturning(false, "The login scene is unavailable.");
+                panel.SetReturning(false, GameEdition.IsOffline ? "The main menu is unavailable." : "The login scene is unavailable.");
                 return;
             }
 
@@ -227,7 +229,7 @@ namespace TidePool.Settings
             fade.gameObject.SetActive(false);
             fade.alpha = 0f;
             returning = false;
-            panel.SetReturning(false, "Could not return to login. Try again.");
+            panel.SetReturning(false, GameEdition.IsOffline ? "Could not return to the menu. Try again." : "Could not return to login. Try again.");
         }
 
         private bool CanUseSettings()

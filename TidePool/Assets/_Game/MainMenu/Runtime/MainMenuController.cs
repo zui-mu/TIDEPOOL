@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using TidePool.Accounts;
+using TidePool.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -42,6 +43,7 @@ namespace TidePool.MainMenu
         private bool confirmingDelete;
         private bool loading;
         private bool settingsOpen;
+        private Button offlineExit;
         private string presentationMessage = "";
 
         //账号请求和进场期间禁止打开设置
@@ -95,10 +97,12 @@ namespace TidePool.MainMenu
         //显示鼠标、绑定按钮事件，并初始化登录界面
         private void Awake()
         {
-            lifetime = new CancellationTokenSource();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            retryPresentation.onClick.AddListener(intro.Retry);
+            if (GameEdition.IsOffline) return;
 
+            lifetime = new CancellationTokenSource();
             deleteLabel = deleteAccount.GetComponentInChildren<Text>(true);
             accountLabel.supportRichText = false;
             login.onClick.AddListener(Login);
@@ -107,13 +111,59 @@ namespace TidePool.MainMenu
             returnToLogin.onClick.AddListener(() => ShowRegistration(false));
             openManagement.onClick.AddListener(() => ShowManagement(true));
             returnFromManagement.onClick.AddListener(() => ShowManagement(false));
-            retryPresentation.onClick.AddListener(intro.Retry);
             saveNickname.onClick.AddListener(SaveNickname);
             deleteAccount.onClick.AddListener(DeleteAccount);
             logout.onClick.AddListener(Logout);
 
             Accounts.Logout();
             ShowProfile();
+        }
+
+        // Reuse the three authored buttons, including their settings and exit callbacks.
+        internal void PrepareOfflineMenu(Button settings, EventSystem events)
+        {
+            var panel = formPanel.transform.parent;
+            offlineExit = panel.parent.Find("Exit").GetComponent<Button>();
+            foreach (Transform child in panel)
+                if (child != status.transform) child.gameObject.SetActive(false);
+
+            login.name = "Play";
+            var label = login.GetComponentInChildren<Text>(true);
+            label.text = "Play";
+            label.fontSize = 30;
+            Place(login, 28, 52);
+            login.onClick.AddListener(PlayOffline);
+
+            Place(settings, 126, 54);
+            settings.GetComponentInChildren<Text>(true).fontSize = 26;
+            Place(offlineExit, 215, 52);
+            offlineExit.GetComponent<Text>().fontSize = 25;
+            if (offlineExit.transform.Find("Underline") is RectTransform line)
+            {
+                line.anchorMin = line.anchorMax = line.pivot = new Vector2(.5f, 0);
+                line.anchoredPosition = new Vector2(0, 5);
+            }
+            status.alignment = TextAnchor.MiddleCenter;
+            events.firstSelectedGameObject = login.gameObject;
+            ApplyControlState();
+
+            void Place(Button button, float top, float height)
+            {
+                var rect = (RectTransform)button.transform;
+                rect.SetParent(panel, false);
+                rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
+                rect.anchoredPosition = new Vector2(0, -top);
+                rect.sizeDelta = new Vector2(328, height);
+                button.gameObject.SetActive(true);
+            }
+        }
+
+        private void PlayOffline()
+        {
+            if (loading || settingsOpen || !intro.IsReady) return;
+            loading = intro.TryBegin();
+            if (!loading) status.text = "The pool hall could not be opened. Try again.";
+            ApplyControlState();
         }
 
         //菜单销毁时取消尚未完成的账号请求
@@ -314,6 +364,12 @@ namespace TidePool.MainMenu
         private void ApplyControlState()
         {
             bool available = CanOpenSettings && !settingsOpen;
+            if (GameEdition.IsOffline)
+            {
+                login.interactable = available && intro.IsReady;
+                offlineExit.interactable = available;
+                return;
+            }
             bool signedIn = Accounts.Current != null;
             username.interactable = available && !signedIn;
             password.interactable = available;

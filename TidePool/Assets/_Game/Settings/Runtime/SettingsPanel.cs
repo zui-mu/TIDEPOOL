@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using TidePool.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -114,6 +115,8 @@ namespace TidePool.Settings
                     RefreshDisplayChoices();
                 });
             }
+            if (GameEdition.IsOffline)
+                view.returnToLogin.GetComponentInChildren<Text>(true).text = "Back to menu";
             OnButton(view.returnToLogin, () => ChangeDialog(Dialog.Return));
             OnButton(view.dialogCancel, CancelDialog);
             OnButton(view.dialogConfirm, ConfirmDialog);
@@ -300,12 +303,12 @@ namespace TidePool.Settings
                     view.dialogConfirmLabel.text = "Keep";
                     break;
                 case Dialog.Return:
-                    view.dialogTitle.text = "Return to login?";
-                    view.dialogMessage.text = "Your next login starts again in the pool.";
-                    view.dialogConfirmLabel.text = "Back to login";
+                    view.dialogTitle.text = GameEdition.IsOffline ? "Return to menu?" : "Return to login?";
+                    view.dialogMessage.text = GameEdition.IsOffline ? "Play again to restart from the pool." : "Your next login starts again in the pool.";
+                    view.dialogConfirmLabel.text = GameEdition.IsOffline ? "Back to menu" : "Back to login";
                     break;
                 case Dialog.Returning:
-                    view.dialogTitle.text = "Returning to login";
+                    view.dialogTitle.text = GameEdition.IsOffline ? "Returning to menu" : "Returning to login";
                     view.dialogMessage.text = string.Empty;
                     break;
             }
